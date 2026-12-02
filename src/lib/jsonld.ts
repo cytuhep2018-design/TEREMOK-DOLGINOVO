@@ -3,6 +3,7 @@
  * исключительно из COMPLEX — никаких отдельных «рекламных» данных.
  */
 import { COMPLEX, MARQUEE_WORDS } from "@/data/teremok";
+import { absoluteUrl } from "@/lib/base-path";
 import { toIsoTime } from "@/lib/utils";
 import type { ScheduleEntry } from "@/types/teremok";
 
@@ -51,7 +52,9 @@ export function localBusinessJsonLd(): string {
     slogan: COMPLEX.tagline,
     description: COMPLEX.description,
     url: COMPLEX.siteUrl,
-    image: COMPLEX.facade.map((photo) => photo.src),
+    // Изображения отдаём абсолютными URL текущего деплоя: относительный путь
+    // «/TEREMOK-DOLGINOVO/images/…» поисковик понял бы как путь в корне домена.
+    image: COMPLEX.facade.map((photo) => absoluteUrl(photo.src)),
     address: {
       "@type": "PostalAddress",
       streetAddress: "ул. Советская, 2А",

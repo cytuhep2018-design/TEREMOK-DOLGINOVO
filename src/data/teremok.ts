@@ -19,6 +19,7 @@ import type {
   NavItem,
   Photo,
 } from "@/types/teremok";
+import { withBasePath, withoutBasePath } from "@/lib/base-path";
 
 /** Реальный снимок из public/images (конвертирован из pictures/). */
 function shot(
@@ -29,7 +30,16 @@ function shot(
   height: number,
   caption?: string,
 ): Photo {
-  return { src: `/images/${folder}/${file}`, alt, width, height, caption };
+  // Префикс базового пути нужен, чтобы фото открывались и на GitHub Pages
+  // (https://…/TEREMOK-DOLGINOVO/images/…), и локально: next/image при
+  // images.unoptimized не добавляет basePath к src самостоятельно.
+  return {
+    src: withBasePath(`/images/${folder}/${file}`),
+    alt,
+    width,
+    height,
+    caption,
+  };
 }
 
 /** Стокадр из Unsplash CDN — для направлений, где своих фото пока нет. */
@@ -979,7 +989,12 @@ function photoKey(src: string): string {
     const path = src.split("?")[0] ?? src;
     return path.split("/").pop() ?? path;
   }
-  return src.replace("/images/", "").replace(/\.[^.]*$/, "");
+  // Ключ снимается до того, как в пути появился префикс базового пути:
+  // «bakery/1» остаётся «bakery/1» независимо от того, публикуем мы сайт
+  // в подпапке Pages или в корне домена.
+  return withoutBasePath(src)
+    .replace("/images/", "")
+    .replace(/\.[^.]*$/, "");
 }
 
 /** Подпись группы кадров, которые не относятся к пяти направлениям. */

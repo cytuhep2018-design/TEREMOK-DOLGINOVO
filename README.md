@@ -29,8 +29,28 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Публикация на GitHub Pages
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Сайт публикуется по адресу <https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/> и
+собирается в статический экспорт: `next.config.ts` содержит `output: "export"`,
+`basePath: "/TEREMOK-DOLGINOVO"` и `images: { unoptimized: true }`, поэтому `npm run build`
+пишет готовый сайт в папку `out/`, а не запускает Node-сервер.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Префикс базового пути для картинок и метаданных задаёт `src/lib/base-path.ts`:
+`BASE_PATH`, `SITE_URL`, `withBasePath()` (локальные пути из `public/`) и `absoluteUrl()`
+(OG-превью, canonical, JSON-LD). `next/image` при `unoptimized` сам basePath не подставляет,
+поэтому все ссылки на `public/images/...` и `public/textures/grain.svg` идут через хелпер.
+
+Push в `main` запускает `.github/workflows/deploy.yml`: `npm ci` → `npm run build` →
+публикация `out/` через `actions/upload-pages-artifact@v3` и `actions/deploy-pages@v4`.
+В настройках репозитория **Pages → Build and deployment → Source: GitHub Actions**.
+
+Проверить результат локально:
+
+```bash
+npm run build
+npx http-server out -p 8080
+# затем открыть http://localhost:8080/TEREMOK-DOLGINOVO/
+```
+
+Подробности — в `ARCHITECTURE.md`, раздел «2. Публикация на GitHub Pages».

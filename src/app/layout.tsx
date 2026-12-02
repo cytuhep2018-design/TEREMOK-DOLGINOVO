@@ -9,6 +9,7 @@ import { LenisProvider } from "@/components/motion/LenisProvider";
 import { WorldSpy, WorldThemeProvider } from "@/components/motion/WorldThemeProvider";
 import { BookingProvider } from "@/components/sections/BookingModal";
 import { COMPLEX, MARQUEE_WORDS } from "@/data/teremok";
+import { SITE_URL, absoluteUrl } from "@/lib/base-path";
 import { localBusinessJsonLd } from "@/lib/jsonld";
 
 /* Дисплейный Unbounded, текстовый Manrope, акцентный Cormorant — все с кириллицей. */
@@ -35,8 +36,15 @@ const cormorant = Cormorant_Garamond({
 
 const facade = COMPLEX.facade[0];
 
+/*
+ * metadataBase — адрес опубликованного сайта (GitHub Pages в подпапке
+ * репозитория). Next резолвит относительные пути metadata только относительно
+ * metadataBase и про basePath ничего не знает, поэтому канонический URL и
+ * OG-превью собираем через absoluteUrl()/withBasePath() сами: иначе превью и
+ * canonical указывали бы в корень домена вместо /TEREMOK-DOLGINOVO/.
+ */
 export const metadata: Metadata = {
-  metadataBase: new URL(COMPLEX.siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: `${COMPLEX.name} — ${COMPLEX.tagline} в Долгиново`,
     template: `%s · ${COMPLEX.name}`,
@@ -46,17 +54,17 @@ export const metadata: Metadata = {
   authors: [{ name: COMPLEX.legalName }],
   creator: COMPLEX.legalName,
   keywords: [...MARQUEE_WORDS, COMPLEX.shortAddress],
-  alternates: { canonical: "/" },
+  alternates: { canonical: absoluteUrl("/") },
   openGraph: {
     type: "website",
     locale: "ru_BY",
-    url: "/",
+    url: absoluteUrl("/"),
     siteName: COMPLEX.name,
     title: `${COMPLEX.name} — ${COMPLEX.tagline}`,
     description: COMPLEX.description,
     images: [
       {
-        url: facade.src,
+        url: absoluteUrl(facade.src),
         width: facade.width,
         height: facade.height,
         alt: facade.alt,
@@ -67,7 +75,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${COMPLEX.name} — ${COMPLEX.tagline}`,
     description: COMPLEX.description,
-    images: [facade.src],
+    images: [absoluteUrl(facade.src)],
   },
   robots: { index: true, follow: true },
 };

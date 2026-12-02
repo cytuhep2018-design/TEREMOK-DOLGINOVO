@@ -1,0 +1,62 @@
+name: Deploy TЕРЕМОК to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # Ручной запуск из вкладки Actions, если нужно пересобрать без нового коммита.
+  workflow_dispatch:
+
+# Статический экспорт (next.config.ts: output: "export") публикуется
+# как артефакт Pages из папки out/: https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Один деплой за раз: новый пуш отменяет незавершённый предыдущий.
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Сборка статического экспорта
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          # Next 16 требует Node не ниже 20.9; LTS 22 проверен и достаточен.
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static export (out/)
+        # NEXT_PUBLIC_SITE_URL задаёт metadataBase/OG/sitemap. Для своего домена
+        # укажите здесь его значение — код менять не нужно.
+        run: npm run build
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact (out/)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    name: Публикация на GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

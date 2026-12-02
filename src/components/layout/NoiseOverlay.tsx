@@ -1,3 +1,5 @@
+import { withBasePath } from "@/lib/base-path";
+
 /**
  * Плёночное зерно + виньетка + световые пятна. Слой живёт поверх контента
  * и не перехватывает клики; цвета берутся из палитры активного «мира».
@@ -23,7 +25,7 @@ export function NoiseOverlay() {
       <span
         className="absolute inset-0 opacity-[0.16] mix-blend-soft-light"
         style={{
-          backgroundImage: "url(/textures/grain.svg)",
+          backgroundImage: `url(${withBasePath("/textures/grain.svg")})`,
           backgroundSize: "240px 240px",
           backgroundRepeat: "repeat",
         }}

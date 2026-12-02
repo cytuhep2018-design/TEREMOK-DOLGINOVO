@@ -57,12 +57,14 @@
 6. **Производительность.** Фото — Unsplash CDN с фиксированными параметрами `?q=80&w=…&auto=format&fit=crop`,
    `loading="lazy"` + `decoding="async"` ниже первого экрана, размеры кадров зафиксированы
    через `aspect-ratio` (нет CLS), тяжёлые слои (3D-tilt, blur) отключены на мобильных.
- 7. **Часы — вне клиентского рендера.** Next 16 на `cacheComponents` признаёт нестабильным
+ 7. **Часы — вне клиентского рендера.** Next признаёт нестабильным
     значением `new Date()` / `Date.now()`, прочитанные во время prerender клиентского
     компонента. Всё, что связано со временем, живёт по двум схемам: клиентские часы
     (`useNowStatus`) читаются через `useSyncExternalStore` с серверным снапшотом `null`,
-    а «статическое» время (год копирайта) считает Server Component через `'use cache'` +
-    `cacheLife("max")` и отдаёт в клиент пропсом (`src/app/page.tsx` → `Footer`).
+    а «статическое» время (год копирайта) считает Server Component и отдаёт в клиент
+    пропсом (`src/app/page.tsx` → `Footer`). `'use cache'` + `cacheLife` не используются:
+    они требуют `cacheComponents`, а тот несовместим с `output: "export"` — см.
+    `next.config.ts` и раздел «Публикация».
  8. **Иконка — статический тег.** Имя иконки из данных рендерит примитив
     `<Icon name={…} />` (`src/components/ui/Icon.tsx`), поэтому JSX-тег постоянен.
     `getIcon()` из `src/lib/icons.ts` остаётся для НЕ-JSX мест: переменная-компонент,
@@ -78,7 +80,9 @@
 e:\VS CODE\PORTAL HTML XLEB\
 ├─ ARCHITECTURE.md                  этот документ
 ├─ package.json  name: "teremok"
-├─ next.config.ts                   images.remotePatterns → images.unsplash.com
+├─ next.config.ts                   output: "export" + basePath: /TEREMOK-DOLGINOVO (GitHub Pages),
+│                                   images.unoptimized, images.remotePatterns → images.unsplash.com
+├─ .github/workflows/deploy.yml     CI: npm ci → npm run build → out/ на GitHub Pages
 ├─ tsconfig.json  eslint.config.mjs  postcss.config.mjs  next-env.d.ts  .gitignore
 ├─ public/
 │  ├─ favicon.svg  icon.svg         марка «Т» (терем-окно)
@@ -93,6 +97,7 @@ e:\VS CODE\PORTAL HTML XLEB\
    ├─ types/teremok.ts              доменные типы: DirectionId, Direction, Photo, Schedule, Fact, Feature, ComplexInfo
    ├─ data/teremok.ts               РЕАЛЬНЫЕ реквизиты + 5 направлений + производные выборки
    ├─ lib/
+   │  ├─ base-path.ts               BASE_PATH (/TEREMOK-DOLGINOVO), SITE_URL, withBasePath(), absoluteUrl()
    │  ├─ utils.ts                   cn(), toPhoneHref(), pad2(), clamp(), photoUrl()
    │  └─ hooks/
    │     ├─ useActiveSection.ts     IntersectionObserver → активный якорь для шапки
@@ -172,4 +177,44 @@ npm run build        # продуктовая сборка — гейт кажд
 npx tsc --noEmit     # быстрая проверка типов перед сборкой
 ```
 
+## 2. Публикация на GitHub Pages
+
+**Адрес:** https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/ — сайт живёт в подпапке
+репозитория, поэтому весь проект собирается в статический экспорт и раздаётся как набор
+файлов без Node-сервера.
+
+| Что | Где | Зачем |
+|---|---|---|
+| `output: "export"` | `next.config.ts` | `next build` пишет готовый сайт в `out/` (index.html, 404.html, `_next/`, копия `public/`) |
+| `basePath: BASE_PATH` | `next.config.ts` | префикс `/TEREMOK-DOLGINOVO` для всех ссылок, ассетов и `_next/` |
+| `images.unoptimized: true` | `next.config.ts` | оптимизатор `next/image` требует Node-сервер;/jpeg уже сжаты → отдаём напрямую |
+| `BASE_PATH` / `SITE_URL` | `src/lib/base-path.ts` | единственный источник правды о пути и адресе публикации; `next.config.ts` импортирует константу отсюда |
+| `withBasePath()` | `src/lib/base-path.ts` | `next/image` с `unoptimized` НЕ добавляет basePath к `src`, поэтому путь к фото из `public/images/…` и к `public/textures/grain.svg` собирается вручную |
+| `absoluteUrl()` | `src/lib/base-path.ts` | metadataBase/OG/Twitter/JSON-LD резолвятся только относительно `metadataBase` — для них нужны абсолютные URL с путём Pages |
+| `dynamic = "force-static"` | `src/app/robots.ts`, `src/app/sitemap.ts` | на `output: "export"` Next требует явной статичности от metadata route handlers |
+| `.nojekyll` не нужен | — | Pages собирается Actions-артефактом, Jekyll не участвует |
+
+**Почему отключены `cacheComponents` и `partialPrefetching`:** в Next 16.4.6 они не
+собираются в режиме экспорта («Invariant: PPR cannot be enabled in export mode»), а
+`dynamic = "force-static"` на `cacheComponents` запрещён как route segment config.
+Для полностью пререндеренного одностраничника это ничего не меняет.
+
+**CI (`.github/workflows/deploy.yml`):** push в `main` (или ручной запуск) →
+`actions/checkout@v4` → `actions/setup-node@v4` (Node 22, кэш npm) → `npm ci` →
+`npm run build` → `actions/configure-pages@v5` → `actions/upload-pages-artifact@v3`
+(папка `out/`) → job `deploy` c `actions/deploy-pages@v4`. В настройках репозитория
+Pages → Source должен быть выбран **GitHub Actions**.
+
+**Свой домен вместо Pages:** задать `NEXT_PUBLIC_SITE_URL` (например
+`https://teremok-dolginovo.by`) в шаге сборки workflow — `SITE_URL` подхватит его,
+и metadata/OG/sitemap/robots уедут на новый адрес без правок кода. `BASE_PATH`
+при этом обнуляют в `src/lib/base-path.ts` (тогда `withBasePath()` работает как
+тождественная функция).
+
+**Проверка локально:** `npm run build`, затем раздать `out/` любым статическим
+сервером с путём `/TEREMOK-DOLGINOVO` (например, `npx http-server out -p 8080`
+и открыть `http://localhost:8080/TEREMOK-DOLGINOVO/`). В `out/index.html` все
+`src`/`href` должны быть с префиксом `/TEREMOK-DOLGINOVO`.
+
 <!-- APPEND-MARKER -->
+
