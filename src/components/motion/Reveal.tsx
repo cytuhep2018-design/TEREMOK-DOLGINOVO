@@ -1,0 +1,73 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { cn } from "@/lib/utils";
+
+const DISTANCE = 42;
+
+const OFFSETS = {
+  up: { y: DISTANCE },
+  down: { y: -DISTANCE },
+  left: { x: DISTANCE },
+  right: { x: -DISTANCE },
+  none: {},
+} as const;
+
+interface RevealProps {
+  children: ReactNode;
+  className?: string;
+  /** Направление въезда. */
+  from?: keyof typeof OFFSETS;
+  delay?: number;
+  duration?: number;
+  /** Стаггер для дочерних Reveal внутри. */
+  staggerChildren?: number;
+  /** Сколько блока должно появиться, чтобы начать анимацию. */
+  amount?: number;
+  once?: boolean;
+  as?: "div" | "section" | "li" | "article" | "header" | "footer";
+}
+
+/** Мягкое проявление блока по мере прокрутки (blur + смещение). */
+export function Reveal({
+  children,
+  className,
+  from = "up",
+  delay = 0,
+  duration = 0.85,
+  staggerChildren = 0,
+  amount = 0.25,
+  once = true,
+  as = "div",
+}: RevealProps) {
+  const reducedMotion = useReducedMotion();
+  const offset = OFFSETS[from];
+
+  const initial: Variants["hidden"] = reducedMotion
+    ? { opacity: 0 }
+    : { opacity: 0, filter: "blur(10px)", ...offset };
+
+  const visible: Variants["visible"] = reducedMotion
+    ? { opacity: 1, transition: { duration: 0.4, delay } }
+    : {
+        opacity: 1,
+        filter: "blur(0px)",
+        x: 0,
+        y: 0,
+        transition: { duration, delay, ease: [0.16, 1, 0.3, 1], staggerChildren },
+      };
+
+  const Tag = motion[as];
+
+  return (
+    <Tag
+      initial={initial}
+      whileInView={visible}
+      viewport={{ once, amount }}
+      className={cn(className)}
+    >
+      {children}
+    </Tag>
+  );
+}
