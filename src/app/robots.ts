@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/base-path";
 
 /**
- * robots.ts — это metadata route handler, и на output: "export" Next требует,
- * чтобы такой роут был явно статическим: иначе сборка падает ошибкой
+ * robots.ts — это metadata route handler. В локальном режиме он статический сам
+ * по себе (данные берутся из констант), поэтому никакого route segment config не
+ * нужно. Он понадобится, когда вернётся публикация: на output: "export" Next
+ * требует явную статичность от route handlers и падает со строкой
  * «export const dynamic = "force-static"/export const revalidate not configured
- * on route "/robots.txt"». Поэтому robots.txt и sitemap.xml пререндерятся на
- * билде через force-static (на cacheComponents этот config запрещён — см.
- * комментарий в next.config.ts).
+ * on route "/robots.txt"» — тогда сюда возвращают `export const dynamic =
+ * "force-static"`, а заодно выключают cacheComponents (см. next.config.ts).
  */
-export const dynamic = "force-static";
 
 export default function robots(): MetadataRoute.Robots {
   return {

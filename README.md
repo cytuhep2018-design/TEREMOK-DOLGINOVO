@@ -29,12 +29,22 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Публикация на GitHub Pages
+## Публикация на GitHub Pages (временно выключено)
 
-Сайт публикуется по адресу <https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/> и
-собирается в статический экспорт: `next.config.ts` содержит `output: "export"`,
+> **Статус:** сайт снят с публикации и переделывается локально. Автодеплой по пушам в
+> `main` выключен — workflow запускается только вручную (Actions → Deploy TЕРЕМОК to GitHub
+> Pages → Run workflow). В `next.config.ts` закомментированы `output: "export"` и
+> `basePath`, в `src/lib/base-path.ts` стоит `BASE_PATH = ""`, поэтому всё открывается на
+> чистом **http://localhost:3000/** (и `http://<ip>:3000/` через `npm run dev:lan`).
+>
+> Вернуть публикацию: `BASE_PATH = "/TEREMOK-DOLGINOVO"` → раскомментировать
+> `output`/`basePath` (и `import BASE_PATH`) в `next.config.ts` → вернуть
+> `push: branches: [main]` в `.github/workflows/deploy.yml`.
+
+Исторически сайт публиковался по адресу <https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/>
+и собирался в статический экспорт: `next.config.ts` содержал `output: "export"`,
 `basePath: "/TEREMOK-DOLGINOVO"` и `images: { unoptimized: true }`, поэтому `npm run build`
-пишет готовый сайт в папку `out/`, а не запускает Node-сервер.
+писал готовый сайт в папку `out/`, а не запускал Node-сервер.
 
 Префикс базового пути для картинок и метаданных задаёт `src/lib/base-path.ts`:
 `BASE_PATH`, `SITE_URL`, `withBasePath()` (локальные пути из `public/`) и `absoluteUrl()`

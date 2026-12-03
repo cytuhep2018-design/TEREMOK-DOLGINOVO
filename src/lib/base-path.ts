@@ -1,32 +1,38 @@
 /**
- * Базовый путь сайта при статическом экспорте (GitHub Pages).
+ * Базовый путь сайта (нужен только при публикации в подпапке домена).
  *
- * Сайт публикуется по адресу https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/,
- * поэтому вся статика лежит в подпапке репозитория, а не в корне домена.
+ * СЕЙЧАС СТОИТ "" — сайт работает локально на http://localhost:3000/ и временно
+ * снят с GitHub Pages, поэтому output: "export" и basePath в next.config.ts
+ * закомментированы. При пустом BASE_PATH обе функции-хелперы работают как
+ * тождественные: пути остаются чистыми («/images/bakery/1.jpg»).
  *
- * Почему это вообще нужно:
+ * Чтобы снова опубликовать на https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/,
+ * достаточно вернуть сюда «/TEREMOK-DOLGINOVO» и раскомментировать output/basePath
+ * в next.config.ts (пошагово — в комментарии там же и в ARCHITECTURE.md, раздел 2).
+ *
+ * Почему хелперы нужны вообще, даже когда BASE_PATH пустой:
  *  • next/link и next/font basePath подставляют сами;
- *  • a next/image с images.unoptimized: true отдаёт src «как есть» — basePath
+ *  • next/image с images.unoptimized: true отдаёт src «как есть» — basePath
  *    НЕ добавляется (см. generateImgAttrs в next/dist/shared/lib/get-img-props.js);
  *  • metadata (OG-картинки, иконки) резолвится только относительно metadataBase
  *    и про basePath ничего не знает.
- * Поэтому для локальных файлов из public/ префикс добавляем вручную — через
- * withBasePath()/absoluteUrl(), а не хардкодом в компонентах.
- *
- * ЗНАЧЕНИЕ ДОЛЖНО СОВПАДАТЬ С basePath В next.config.ts — конфиг импортирует
- * константу отсюда, так что правится только это место.
+ * Поэтому пути к файлам из public/ и абсолютные URL для метаданных собираются
+ * через withBasePath()/absoluteUrl(), а не хардкодом в компонентах — при
+ * возврате публикации префикс появится сам, по всей сборке сразу.
  */
-export const BASE_PATH = "/TEREMOK-DOLGINOVO";
+export const BASE_PATH = "";
 
 /**
- * Публичный адрес опубликованного сайта: используется для metadataBase,
- * OG/Twitter-превью, sitemap.xml, robots.txt и JSON-LD. Для своего домена
- * (teremok-dolginovo.by) достаточно задать NEXT_PUBLIC_SITE_URL в CI —
- * код менять не придётся.
+ * Публичный адрес сайта: используется для metadataBase, OG/Twitter-превью,
+ * sitemap.xml, robots.txt и JSON-LD. Локально это dev-сервер; при публикации
+ * адрес берётся из BASE_PATH, а для своего домена (teremok-dolginovo.by)
+ * достаточно задать NEXT_PUBLIC_SITE_URL — код менять не придётся.
  */
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-  `https://cytuhep2018-design.github.io${BASE_PATH}`;
+  (BASE_PATH === ""
+    ? "http://localhost:3000"
+    : `https://cytuhep2018-design.github.io${BASE_PATH}`);
 
 /**
  * Локальный путь из public/ → путь с префиксом базового пути.
