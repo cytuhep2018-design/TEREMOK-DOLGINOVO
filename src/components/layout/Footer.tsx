@@ -5,7 +5,8 @@
  * ПОДВАЛ — контакты, реквизиты и навигация пекарни
  * ══════════════════════════════════════════════════════════════════════════
  * Финальный экран одностраничника: статус работы, маршруты до пекарни,
- * адрес с копируемыми координатами, график, телефоны и якоря по экранам.
+ * адрес с копируемыми координатами, оба сезонных графика, телефоны и якоря
+ * по экранам. Активный сезон помечают точкой — его дают часы внешнего стора.
  * Год юридической строки пришёл пропсом из серверного компонента страницы —
  * new Date() внутри клиентского рендера Next посчитал бы prerender
  * нестабильным, и HTML при гидрации мигал бы.
@@ -25,6 +26,7 @@ import { MagneticButton } from "@/components/motion/MagneticButton";
 import { useScrollTo } from "@/components/motion/LenisProvider";
 import { useOrder } from "@/components/sections/OrderModal";
 import { BAKERY, NAV_SECTIONS, SECTION_IDS } from "@/data/teremok";
+import { useNowStatus } from "@/lib/hooks/useNowStatus";
 import { hoursText } from "@/lib/utils";
 
 interface FooterProps {
@@ -40,6 +42,7 @@ interface FooterProps {
 export function Footer({ year }: FooterProps) {
   const { scrollToId, scrollToTop } = useScrollTo();
   const { open: openOrder } = useOrder();
+  const status = useNowStatus(BAKERY.seasons, BAKERY.timezone);
 
   return (
     <footer
@@ -121,19 +124,35 @@ export function Footer({ year }: FooterProps) {
                 />
               </div>
 
-              <div className="flex flex-col gap-2 border-t border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] pt-4 text-sm text-[var(--wm-muted)]">
-                <span className="font-semibold text-[var(--wm-ink)]">
-                  {BAKERY.schedule.headline}
-                </span>
-                {BAKERY.schedule.entries.map((entry) => (
-                  <span key={entry.label} className="flex justify-between gap-4">
-                    <span>{entry.label}</span>
-                    <span className="num">{hoursText(entry)}</span>
-                  </span>
+              <div className="flex flex-col gap-4 border-t border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] pt-4 text-sm text-[var(--wm-muted)]">
+                {BAKERY.seasons.map((season) => (
+                  <div key={season.id} className="flex flex-col gap-1.5">
+                    <span className="flex flex-wrap items-center gap-2 font-semibold text-[var(--wm-ink)]">
+                      {season.title}
+                      {status?.seasonId === season.id ? (
+                        <span className="flex items-center gap-1.5 text-[0.62rem] tracking-[0.18em] text-[var(--wm-accent)] uppercase">
+                          <span className="animate-blink size-1.5 rounded-full bg-[var(--wm-accent)]" />
+                          сейчас
+                        </span>
+                      ) : null}
+                    </span>
+
+                    <span className="num text-[0.62rem] tracking-[0.18em] uppercase">
+                      {season.periodLabel}
+                    </span>
+
+                    {season.schedule.entries.map((entry) => (
+                      <span key={entry.label} className="flex justify-between gap-4">
+                        <span>{entry.label}</span>
+                        <span className="num">{hoursText(entry)}</span>
+                      </span>
+                    ))}
+
+                    {season.schedule.note ? (
+                      <span className="pt-1 text-xs italic">{season.schedule.note}</span>
+                    ) : null}
+                  </div>
                 ))}
-                {BAKERY.schedule.note ? (
-                  <span className="pt-1 text-xs italic">{BAKERY.schedule.note}</span>
-                ) : null}
               </div>
             </GlassPanel>
           </Reveal>

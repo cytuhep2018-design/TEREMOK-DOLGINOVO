@@ -1,12 +1,19 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-import type { Schedule, ScheduleEntry } from "@/types/teremok";
-import { WEEKDAYS_LONG, pad2, timeToMinutes } from "@/lib/utils";
+import type { Schedule, ScheduleEntry, SeasonId, SeasonSchedule } from "@/types/teremok";
+import { WEEKDAYS_LONG, isoMonth, pad2, pickSeason, shiftIsoDate, timeToMinutes } from "@/lib/utils";
 
+/**
+ * Живой статус пекарни «открыто / закрыто»: его считают по активному сезону и
+ * по местному времени заведения. Часы берут через Intl.DateTimeFormat с timeZone
+ * пекарни, поэтому статус одинаковый у гостя из Минска и из Лондона. Месяц для
+ * выбора сезона берут из той же зоны, поэтому полночь 1 марта или 1 октября
+ * переключает график сразу, без ожидания клиентского рендера.
+ */
 export interface NowStatus {
   isOpen: boolean;
-  /** Короткая подпись для пилюли: «Открыто до 21:00». */
+  /** Короткая подпись для пилюли: «Открыто до 20:00». */
   label: string;
   /** Развёрнутая строка для aria-label и тултипов. */
   detail: string;
@@ -14,6 +21,14 @@ export interface NowStatus {
   clock: string;
   /** Индекс дня недели по таймзоне комплекса: 0 — понедельник. */
   dayIndex: number;
+  /** Дата комплекса в ISO-формате «ГГГГ-ММ-ДД»: по ней сверяют сезон «завтра». */
+  iso: string;
+  /** id сезона, по которому посчитан этот статус. */
+  seasonId: SeasonId;
+  /** Название активного режима: «Осенне-зимний режим». */
+  seasonTitle: string;
+  /** Подпись периода активного режима: «1 октября – 28 февраля». */
+  seasonPeriod: string;
 }
 
 const WEEKDAY_INDEX: Record<string, number> = {
@@ -26,15 +41,20 @@ const WEEKDAY_INDEX: Record<string, number> = {
   Sun: 6,
 };
 
-/** Текущие «локальные» для комплекса день, минуты и часы. */
+/** Текущие «локальные» для комплекса день, минуты, часы и ISO-дата. */
 function readZonedClock(timeZone: string): {
   dayIndex: number;
   minutes: number;
   clock: string;
+  iso: string;
 } {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone,
+    calendar: "gregory",
     weekday: "short",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -47,11 +67,36 @@ function readZonedClock(timeZone: string): {
   const hour = (Number.parseInt(read("hour"), 10) || 0) % 24;
   const minute = Number.parseInt(read("minute"), 10) || 0;
 
-  return { dayIndex, minutes: hour * 60 + minute, clock: `${pad2(hour)}:${pad2(minute)}` };
+  /* Дата той же зоны, что и часы: день недели и сезон не должны разъехаться. */
+  const iso = `${read("year")}-${read("month")}-${read("day")}`;
+
+  return {
+    dayIndex,
+    minutes: hour * 60 + minute,
+    clock: `${pad2(hour)}:${pad2(minute)}`,
+    iso,
+  };
 }
 
 function entryFor(schedule: Schedule, dayIndex: number): ScheduleEntry | null {
   return schedule.entries.find((entry) => entry.days.includes(dayIndex)) ?? null;
+}
+
+/**
+ * Активный сезон по ISO-дате комплекса. Первый сезон списка — страховка на
+ * случай пустого или криво описанного диапазона: без графиков статус считать
+ * не по чему, и это ошибка данных, а не рантайма.
+ */
+function resolveSeason(seasons: SeasonSchedule[], iso: string): SeasonSchedule {
+  const season = pickSeason(seasons, isoMonth(iso));
+  if (season) return season;
+
+  const fallback = seasons[0];
+  if (!fallback) {
+    throw new Error("BAKERY.seasons пуст: статус «Открыто сейчас» считать не по чему");
+  }
+
+  return fallback;
 }
 
 /** Открыто ли направление в указанный момент минут (с учётом графика за полночь). */
@@ -64,12 +109,19 @@ function isOpenAt(entry: ScheduleEntry | null, minutes: number): boolean {
   return minutes >= open || minutes < close;
 }
 
+/**
+ * Ближайшее открытие: сегодня до открытия или в ближайший рабочий день.
+ * Искомый день мог перейти в другой сезон (1 марта, 1 октября), поэтому его
+ * часы ищут в сезоне того дня, а не в сегодняшнем.
+ */
 function nextOpening(
-  schedule: Schedule,
+  seasons: SeasonSchedule[],
+  iso: string,
   dayIndex: number,
   minutes: number,
 ): { label: string; detail: string } {
-  const today = entryFor(schedule, dayIndex);
+  const todaySeason = resolveSeason(seasons, iso);
+  const today = entryFor(todaySeason.schedule, dayIndex);
   const todayOpen = timeToMinutes(today?.open ?? null);
 
   if (today?.open && todayOpen !== null && minutes < todayOpen) {
@@ -81,56 +133,76 @@ function nextOpening(
 
   for (let offset = 1; offset <= 7; offset += 1) {
     const day = (dayIndex + offset) % 7;
-    const entry = entryFor(schedule, day);
-    if (entry?.open) {
-      const when = offset === 1 ? "завтра" : `в ${WEEKDAYS_LONG[day]}`;
-      return {
-        label: `Откроемся ${offset === 1 ? `завтра в ${entry.open}` : `${when} в ${entry.open}`}`,
-        detail: `${when} в ${entry.open}`,
-      };
-    }
+    const daySeason = resolveSeason(seasons, shiftIsoDate(iso, offset));
+    const entry = entryFor(daySeason.schedule, day);
+    if (!entry?.open) continue;
+
+    const when = offset === 1 ? "завтра" : `в ${WEEKDAYS_LONG[day]}`;
+    /* Если день уже другого сезона — честно говорим, каким графиком он живёт. */
+    const crossed = daySeason.id === todaySeason.id ? "" : ` — ${daySeason.title.toLowerCase()}`;
+
+    return {
+      label: `Откроемся ${when} в ${entry.open}`,
+      detail: `${when} в ${entry.open}${crossed}`,
+    };
   }
 
   return { label: "Уточните часы по телефону", detail: "График по запросу" };
 }
 
-function computeStatus(schedule: Schedule, timeZone: string): NowStatus {
-  const { dayIndex, minutes, clock } = readZonedClock(timeZone);
-  const today = entryFor(schedule, dayIndex);
-  const yesterday = entryFor(schedule, (dayIndex + 6) % 7);
+function computeStatus(seasons: SeasonSchedule[], timeZone: string): NowStatus {
+  const { dayIndex, minutes, clock, iso } = readZonedClock(timeZone);
+  const season = resolveSeason(seasons, iso);
+  const today = entryFor(season.schedule, dayIndex);
 
-  /* Ночной хвост вчерашнего графика: бар работает «до 02:00». */
+  /*
+   * Часы и подписи сезона не меняются ни при какой ветке, поэтому собираем их
+   * один раз и подмешиваем в каждый возврат.
+   */
+  const clockState = {
+    clock,
+    dayIndex,
+    iso,
+    seasonId: season.id,
+    seasonTitle: season.title,
+    seasonPeriod: season.periodLabel,
+  };
+
+  /*
+   * Ночной хвост вчерашнего графика: вчера ищем в его собственном сезоне —
+   * 1 марта в 00:30 вечер зимнего режима ещё доигрывает.
+   */
+  const yesterdaySeason = resolveSeason(seasons, shiftIsoDate(iso, -1));
+  const yesterday = entryFor(yesterdaySeason.schedule, (dayIndex + 6) % 7);
+
   if (yesterday?.open && yesterday.close) {
     const open = timeToMinutes(yesterday.open);
     const close = timeToMinutes(yesterday.close);
     if (open !== null && close !== null && close < open && minutes < close) {
       return {
+        ...clockState,
         isOpen: true,
         label: `Открыто до ${yesterday.close}`,
         detail: `Ночная смена: график ${yesterday.label}, закрытие в ${yesterday.close}`,
-        clock,
-        dayIndex,
       };
     }
   }
 
   if (today && isOpenAt(today, minutes)) {
     return {
+      ...clockState,
       isOpen: true,
       label: `Открыто до ${today.close}`,
       detail: `${today.label}: ${today.open} — ${today.close}. Сейчас ${clock}`,
-      clock,
-      dayIndex,
     };
   }
 
-  const closing = nextOpening(schedule, dayIndex, minutes);
+  const closing = nextOpening(seasons, iso, dayIndex, minutes);
   return {
+    ...clockState,
     isOpen: false,
     label: closing.label,
     detail: `${closing.detail}. Сейчас ${clock} по времени Долгиново`,
-    clock,
-    dayIndex,
   };
 }
 
@@ -145,11 +217,19 @@ const MINUTE_MS = 60_000;
 const CACHE_LIMIT = 32;
 const snapshotCache = new Map<string, CachedStatus>();
 
-/** Подпись графика — чтобы ключ кэша не зависел от ссылки на объект. */
-function scheduleSignature(schedule: Schedule): string {
-  return schedule.entries
-    .map((entry) => `${entry.days.join(",")}@${entry.open ?? "-"}-${entry.close ?? "-"}`)
-    .join(";");
+/**
+ * Подпись сезонов — чтобы ключ кэша не зависел от ссылки на объект и чтобы
+ * смена графика (или состава сезонов) мгновенно сбрасывала устаревший снапшот.
+ */
+function seasonsSignature(seasons: SeasonSchedule[]): string {
+  return seasons
+    .map(
+      (season) =>
+        `${season.id}@${season.schedule.entries
+          .map((entry) => `${entry.days.join(",")}@${entry.open ?? "-"}-${entry.close ?? "-"}`)
+          .join(";")}`,
+    )
+    .join("|");
 }
 
 /**
@@ -157,13 +237,13 @@ function scheduleSignature(schedule: Schedule): string {
  * привязан к ней. Без кэша каждое обращение к getSnapshot отдавало бы новый
  * объект, и React зацикливал бы рендер.
  */
-function readSnapshot(schedule: Schedule, timeZone: string): NowStatus {
+function readSnapshot(seasons: SeasonSchedule[], timeZone: string): NowStatus {
   const minute = Math.floor(Date.now() / MINUTE_MS);
-  const key = `${timeZone}|${minute}|${scheduleSignature(schedule)}`;
+  const key = `${timeZone}|${minute}|${seasonsSignature(seasons)}`;
   const cached = snapshotCache.get(key);
   if (cached) return cached.status;
 
-  const status = computeStatus(schedule, timeZone);
+  const status = computeStatus(seasons, timeZone);
   snapshotCache.set(key, { minute, status });
 
   if (snapshotCache.size > CACHE_LIMIT) {
@@ -181,13 +261,18 @@ function readServerSnapshot(): NowStatus | null {
 }
 
 /**
- * Статус «Открыто сейчас» по таймзоне комплекса. Часы — внешний по отношению
- * к React источник, поэтому читаем их через useSyncExternalStore: подписка на
- * тик (refreshMs) + снапшот, стабильный в пределах минуты. Никаких setState
- * внутри эффекта — статус приходит сам, когда меняется минута или график.
+ * Статус «Открыто сейчас» по сезонному графику и таймзоне комплекса. Часы —
+ * внешний по отношению к React источник, поэтому читаем их через
+ * useSyncExternalStore: подписка на тик (refreshMs) + снапшот, стабильный в
+ * пределах минуты. Никаких setState внутри эффекта — статус приходит сам,
+ * когда меняется минута, сезон или график.
+ *
+ * До первой сверки с клиентом возвращается null (см. readServerSnapshot):
+ * сервер не знает ни часа, ни месяца, поэтому и статус, и активный режим на
+ * первом рендере не показываются вовсе — гидрация не мигает.
  */
 export function useNowStatus(
-  schedule: Schedule,
+  seasons: SeasonSchedule[],
   timeZone: string,
   refreshMs = 30_000,
 ): NowStatus | null {
@@ -200,8 +285,8 @@ export function useNowStatus(
   );
 
   const getSnapshot = useCallback(
-    () => readSnapshot(schedule, timeZone),
-    [schedule, timeZone],
+    () => readSnapshot(seasons, timeZone),
+    [seasons, timeZone],
   );
 
   return useSyncExternalStore<NowStatus | null>(subscribe, getSnapshot, readServerSnapshot);

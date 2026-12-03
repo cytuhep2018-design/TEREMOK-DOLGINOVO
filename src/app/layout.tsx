@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import { Cormorant_Garamond, Manrope, Unbounded } from "next/font/google";
 import "./globals.css";
 import { CursorGlow } from "@/components/layout/CursorGlow";
@@ -35,6 +36,21 @@ const cormorant = Cormorant_Garamond({
 
 /* В OG-превью идёт витрина с выпечкой: самый «вкусный» кадр, он же фон первого экрана. */
 const showcase = BAKERY.hero;
+
+/**
+ * Год и месяц для дат в разметке: new Date() в рендере Next считают
+ * нестабильным значением prerender, поэтому дату фиксируем кэшем на время
+ * сборки. На статус работы она не влияет — сезон считают часы браузера, а в
+ * JSON-LD оба режима лежат полными границами периода, и поисковик сам берёт
+ * тот интервал, который действует сегодня.
+ */
+async function buildDateAnchor(): Promise<{ year: number; month: number }> {
+  "use cache";
+  cacheLife("max");
+
+  const now = new Date();
+  return { year: now.getFullYear(), month: now.getMonth() + 1 };
+}
 
 /*
  * metadataBase — адрес опубликованного сайта (GitHub Pages в подпапке
@@ -80,7 +96,9 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const { year, month } = await buildDateAnchor();
+
   return (
     <html
       lang="ru"
@@ -109,7 +127,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <script
             type="application/ld+json"
             suppressHydrationWarning
-            dangerouslySetInnerHTML={{ __html: localBusinessJsonLd() }}
+            dangerouslySetInnerHTML={{ __html: localBusinessJsonLd(year, month) }}
           />
         </LenisProvider>
       </body>

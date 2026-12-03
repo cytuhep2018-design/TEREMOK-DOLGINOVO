@@ -5,9 +5,10 @@
  * УТРО ПЕКАРНИ — таймлайн от замеса до вечерней партии
  * ══════════════════════════════════════════════════════════════════════════
  * Восемь шагов дня: подъём в 04:00, первая партия в полшестого, открытие в
- * семь, торты на заказ к одиннадцати, вечерний хлеб в 18:00. По шкале бежит
- * отметка «сейчас», а минуты приходят из внешнего стора часов
- * (useNowStatus поверх useSyncExternalStore).
+ * восемь, торты на заказ к одиннадцати, вечерний хлеб в 19:00. По шкале бежит
+ * отметка «сейчас», а минуты и активный сезон приходят из внешнего стора часов
+ * (useNowStatus поверх useSyncExternalStore): сезон показывают строкой под
+ * часами, чтобы шаг «19:00» читался в связке с графиком, а не сам по себе.
  *
  * На сервере снапшот часов — null: первый байт HTML выходит без отметки и без
  * прогресса, поэтому гидрация не мигает, а new Date() внутри клиентского
@@ -30,12 +31,12 @@ const COPY = SECTION_COPY.morning;
 /** Границы шкалы: первый и последний шаг дня в минутах от полуночи. */
 const FIRST_MINUTES = timeToMinutes(MORNING_TIMELINE[0]?.time ?? "04:00") ?? 240;
 const LAST_MINUTES =
-  timeToMinutes(MORNING_TIMELINE[MORNING_TIMELINE.length - 1]?.time ?? "18:00") ?? 1080;
+  timeToMinutes(MORNING_TIMELINE[MORNING_TIMELINE.length - 1]?.time ?? "19:00") ?? 1140;
 const SPAN = Math.max(LAST_MINUTES - FIRST_MINUTES, 1);
 
 /** Экран утра пекарни: шаги дня + живая отметка текущего момента. */
 export function MorningTimeline() {
-  const status = useNowStatus(BAKERY.schedule, BAKERY.timezone);
+  const status = useNowStatus(BAKERY.seasons, BAKERY.timezone);
 
   /* Статус может быть null до первой сверки с клиентом: тогда шкала пустая. */
   const nowMinutes = status ? (timeToMinutes(status.clock) ?? null) : null;
@@ -109,6 +110,16 @@ export function MorningTimeline() {
 
                 {phaseLabel ? (
                   <span className="text-sm leading-snug text-[var(--wm-ink)]">{phaseLabel}</span>
+                ) : null}
+
+                {/* Какой режим действует сегодня: вечерний шаг шкалы читают
+                    именно по нему, а не по привычке «закрываемся в семь». */}
+                {status ? (
+                  <span className="text-xs leading-snug text-[var(--wm-muted)]">
+                    {COPY.seasonLabel}:{" "}
+                    <span className="text-[var(--wm-ink)]">{status.seasonTitle}</span> ·{" "}
+                    <span className="num">{status.seasonPeriod}</span>
+                  </span>
                 ) : null}
               </div>
 

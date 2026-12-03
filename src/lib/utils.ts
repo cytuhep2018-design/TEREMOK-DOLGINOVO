@@ -1,4 +1,4 @@
-import type { PhoneChannel } from "@/types/teremok";
+import type { PhoneChannel, Schedule, SeasonId, SeasonSchedule } from "@/types/teremok";
 
 /**
  * Классы: склейка truthy-значений, вложенные массивы поддерживаются.
@@ -177,6 +177,107 @@ export function isoDayIndex(isoDate: string): number | null {
   return (parsed.getUTCDay() + 6) % 7;
 }
 
+/**
+ * Месяц из ISO-даты «ГГГГ-ММ-ДД»: 1–12. Пустой ввод и мусор дают null —
+ * до первой сверки с клиентом мы не знаем ни месяца, ни сезона (на сервере
+ * new Date() не вызывается вовсе, см. todayIso и useTodayIso).
+ */
+export function isoMonth(isoDate: string): number | null {
+  if (isoDate.length !== 10) return null;
+
+  const month = Number.parseInt(isoDate.slice(5, 7), 10);
+  if (Number.isNaN(month) || month < 1 || month > 12) return null;
+  return month;
+}
+
+/**
+ * id активного сезона по номеру месяца. Период, у которого toMonth меньше
+ * fromMonth, переходит через Новый год («1 октября – 28 февраля»), поэтому для
+ * него проверяются обе половины шкалы. Вне всех периодов — null.
+ */
+export function seasonIdForMonth(
+  seasons: SeasonSchedule[],
+  month: number | null,
+): SeasonId | null {
+  if (month === null) return null;
+
+  for (const season of seasons) {
+    const { fromMonth, toMonth } = season;
+
+    if (fromMonth > toMonth) {
+      if (month >= fromMonth || month <= toMonth) return season.id;
+      continue;
+    }
+
+    if (month >= fromMonth && month <= toMonth) return season.id;
+  }
+
+  return null;
+}
+
+/** Данные активного сезона; null, если месяц не попадает ни в один период. */
+export function pickSeason(
+  seasons: SeasonSchedule[],
+  month: number | null,
+): SeasonSchedule | null {
+  const id = seasonIdForMonth(seasons, month);
+  return seasons.find((season) => season.id === id) ?? null;
+}
+
+/** Тот же выбор по ISO-дате «ГГГГ-ММ-ДД» — нужен для «завтра» и «вчера». */
+export function seasonForIso(
+  seasons: SeasonSchedule[],
+  isoDate: string,
+): SeasonSchedule | null {
+  return pickSeason(seasons, isoMonth(isoDate));
+}
+
+/** Второй режим работы: карточка «а как в другом сезоне» в секции локации. */
+export function otherSeason(seasons: SeasonSchedule[], id: SeasonId): SeasonSchedule | null {
+  return seasons.find((season) => season.id !== id) ?? null;
+}
+
+/**
+ * ISO-дата ± N дней. Счёт ведётся от полудня UTC: переход на летнее время и
+ * возврат с него не должны сдвигать календарный день.
+ */
+export function shiftIsoDate(isoDate: string, days: number): string {
+  if (isoDate.length !== 10) return "";
+
+  const parsed = new Date(`${isoDate}T12:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return "";
+
+  parsed.setUTCDate(parsed.getUTCDate() + days);
+
+  return [
+    String(parsed.getUTCFullYear()),
+    pad2(parsed.getUTCMonth() + 1),
+    pad2(parsed.getUTCDate()),
+  ].join("-");
+}
+
+/** Границы действия сезона для JSON-LD: validFrom / validThrough. */
+export interface SeasonBounds {
+  validFrom: string;
+  validThrough: string;
+}
+
+/**
+ * Календарные границы сезона, к которому относится дата (year, month). Зимний
+ * период стартовал в октябре прошлого года, если сейчас январь или февраль;
+ * весенне-летний всегда открывается 1 марта того же года, что и reference.
+ */
+export function seasonBounds(season: SeasonSchedule, year: number, month: number): SeasonBounds {
+  const wraps = season.toMonth < season.fromMonth;
+  const startYear = wraps && month <= season.toMonth ? year - 1 : year;
+  const endYear = wraps ? startYear + 1 : startYear;
+
+  return {
+    validFrom: `${startYear}-${pad2(season.fromMonth)}-${pad2(season.fromDay)}`,
+    validThrough: `${endYear}-${pad2(season.toMonth)}-${pad2(season.toDay)}`,
+  };
+}
+
 /** Родительный падеж месяцев: «14 марта 2026». */
 const MONTHS_GENITIVE = [
   "января",
@@ -260,6 +361,16 @@ export function hoursText(entry: {
 }): string {
   if (!entry.open || !entry.close) return "выходной";
   return `${entry.open} — ${entry.close}`;
+}
+
+/**
+ * График сезона одной строкой: «Пн–Пт 08:00 — 20:00 · Сб 08:00 — 21:00».
+ * Нужен переключателю сезонов и карточке второго режима, чтобы подписи дней
+ * не приходилось переписывать руками и они не разъезжались с основным
+ * графиком.
+ */
+export function scheduleSummary(schedule: Schedule): string {
+  return schedule.entries.map((entry) => `${entry.label} ${hoursText(entry)}`).join(" · ");
 }
 
 /** «HH:MM» → "HH:MM:00" (для aria-подписей и JSON-LD). */

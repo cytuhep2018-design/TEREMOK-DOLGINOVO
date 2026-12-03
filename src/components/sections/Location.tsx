@@ -7,14 +7,17 @@
  * Здесь всё, чтобы доехать и позвонить: адрес с фактическими реквизитами,
  * GPS-координаты и Plus Code (копируются в буфер одним нажатием), короткие
  * ссылки на карточку в Яндекс.Картах и Google Maps, график работы в виде
- * семи суточных полос с отметкой «сейчас», телефоны и четыре кнопки заявки.
+ * семи суточных полос с отметкой «сейчас», переключатель сезонных режимов,
+ * телефоны и четыре кнопки заявки.
  *
- * Сегодняшний день и текущая минута приходят из внешнего стора часов
- * (useNowStatus): на сервере снапшот null, поэтому полоски рисуются без
- * подсветки, а отметка появляется после гидрации — расхождения HTML нет.
+ * Сегодняшний день, текущая минута и активный сезон приходят из внешнего
+ * стора часов (useNowStatus): на сервере снапшот null, поэтому полоски
+ * рисуют по первому сезону списка и без подсветки, а отметка появляется после
+ * гидрации — расхождения HTML нет.
  * ══════════════════════════════════════════════════════════════════════════
  */
 
+import { useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { Navigation } from "lucide-react";
@@ -28,7 +31,15 @@ import { Icon } from "@/components/ui/Icon";
 import { PhoneLink } from "@/components/ui/PhoneLink";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StatusNowOpen } from "@/components/ui/StatusNowOpen";
-import { BAKERY, ORDER_OPTION_BY_ID, SECTION_COPY, SECTION_IDS } from "@/data/teremok";
+import {
+  BAKERY,
+  DEFAULT_SEASON_ID,
+  ORDER_OPTION_BY_ID,
+  SECTION_COPY,
+  SECTION_IDS,
+  SEASON_BY_ID,
+  SEASON_IDS,
+} from "@/data/teremok";
 import { useNowStatus } from "@/lib/hooks/useNowStatus";
 import {
   WEEKDAYS_SHORT,
@@ -36,22 +47,40 @@ import {
   cn,
   dayBar,
   hoursText,
+  otherSeason,
+  scheduleSummary,
   timeToMinutes,
   toPercent,
 } from "@/lib/utils";
-import type { ScheduleEntry } from "@/types/teremok";
+import type { Schedule, ScheduleEntry, SeasonId } from "@/types/teremok";
 
 const COPY = SECTION_COPY.location;
 
 /** Строка графика для конкретного дня недели: строки объединяют будни. */
-function entryForDay(dayIndex: number): ScheduleEntry | null {
-  return BAKERY.schedule.entries.find((entry) => entry.days.includes(dayIndex)) ?? null;
+function entryForDay(schedule: Schedule, dayIndex: number): ScheduleEntry | null {
+  return schedule.entries.find((entry) => entry.days.includes(dayIndex)) ?? null;
 }
 
 /** Экран локации: адрес, координаты, маршруты, график и телефоны. */
 export function Location() {
-  const status = useNowStatus(BAKERY.schedule, BAKERY.timezone);
+  const [pickedSeasonId, setPickedSeasonId] = useState<SeasonId | null>(null);
+  const status = useNowStatus(BAKERY.seasons, BAKERY.timezone);
   const { open } = useOrder();
+
+  /*
+   * Сезон на экране: выбранный вручную, иначе активный по часам, иначе первый
+   * из списка. Третий случай совпадает с серверным рендером — сервер не знает
+   * месяца, поэтому HTML и первый клиентский рендер рисуют один и тот же
+   * график, и гидрация не мигает.
+   */
+  const seasonId: SeasonId = pickedSeasonId ?? status?.seasonId ?? DEFAULT_SEASON_ID;
+  const season = SEASON_BY_ID[seasonId];
+
+  /* Второй режим: его показывают отдельной карточкой, чтобы сравнить полосы. */
+  const silentSeason = otherSeason(BAKERY.seasons, seasonId);
+
+  /* Кнопка «по календарю» нужна, только когда график смотрят вручную. */
+  const isSeasonAuto = pickedSeasonId === null || pickedSeasonId === status?.seasonId;
 
   /* Доля суток, прошедшая к текущему моменту: по ней бегут отметки «сегодня». */
   const nowFraction = status
@@ -217,9 +246,77 @@ export function Location() {
                 </span>
               </span>
 
+              {/* Переключатель сезонов: активный по календарю помечен точкой,
+                  второй можно посмотреть и сравнить полосы. */}
+              <div className="flex flex-col gap-2.5">
+                <span className="text-[0.62rem] tracking-[0.24em] text-[var(--wm-muted)] uppercase">
+                  {COPY.seasonSwitchLabel}
+                </span>
+
+                <div role="group" aria-label={COPY.seasonSwitchLabel} className="flex flex-wrap gap-2">
+                  {SEASON_IDS.map((id) => {
+                    const item = SEASON_BY_ID[id];
+                    const isActive = status?.seasonId === id;
+                    const isShown = id === seasonId;
+
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={isShown}
+                        onClick={() => setPickedSeasonId(id)}
+                        title={item.periodLabel}
+                        className={cn(
+                          "flex min-w-[13rem] flex-1 flex-col gap-1.5 rounded-2xl border p-4 text-left transition-colors duration-300",
+                          isShown
+                            ? "border-[var(--wm-accent)] bg-[var(--wm-accent-soft)]"
+                            : "border-[color-mix(in_oklab,var(--wm-ink)_12%,transparent)] hover:border-[color-mix(in_oklab,var(--wm-accent)_45%,transparent)]",
+                        )}
+                      >
+                        <span className="flex flex-wrap items-center gap-2 text-[0.62rem] tracking-[0.2em] uppercase">
+                          <span
+                            className={isShown ? "text-[var(--wm-accent)]" : "text-[var(--wm-muted)]"}
+                          >
+                            {item.chipLabel}
+                          </span>
+                          {isActive ? (
+                            <span className="flex items-center gap-1.5 text-[var(--wm-accent)]">
+                              <span className="animate-blink size-1.5 rounded-full bg-[var(--wm-accent)]" />
+                              {COPY.seasonNowLabel}
+                            </span>
+                          ) : null}
+                        </span>
+
+                        <span className="text-sm font-semibold text-[var(--wm-ink)]">
+                          {item.title}
+                        </span>
+                        <span className="num text-xs whitespace-nowrap text-[var(--wm-muted)]">
+                          {scheduleSummary(item.schedule)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <span className="text-xs leading-relaxed text-[var(--wm-muted)]">
+                  {COPY.seasonSwitchHint}
+                </span>
+
+                {!isSeasonAuto ? (
+                  <button
+                    type="button"
+                    onClick={() => setPickedSeasonId(null)}
+                    className="inline-flex w-fit items-center gap-2 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_16%,transparent)] px-4 py-2 text-xs text-[var(--wm-muted)] transition-colors hover:border-[var(--wm-accent)] hover:text-[var(--wm-accent)]"
+                  >
+                    <Icon name="clock" className="size-4" />
+                    {COPY.seasonAutoLabel}
+                  </button>
+                ) : null}
+              </div>
+
               <ul className="flex flex-col gap-2">
                 {WEEKDAYS_SHORT.map((day, dayIndex) => {
-                  const entry = entryForDay(dayIndex);
+                  const entry = entryForDay(season.schedule, dayIndex);
                   const bar = entry ? dayBar(entry) : null;
                   const isToday = status?.dayIndex === dayIndex;
 
@@ -302,7 +399,7 @@ export function Location() {
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="h-3 w-8 rounded-full bg-[color-mix(in_oklab,var(--wm-accent)_55%,transparent)]" />
-                  {BAKERY.schedule.headline}
+                  {season.schedule.headline}
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="h-3 w-8 rounded-full bg-[color-mix(in_oklab,var(--wm-ink)_8%,transparent)]" />
@@ -310,15 +407,54 @@ export function Location() {
                 </span>
               </span>
 
-              <StatusNowOpen size="md" showClock />
+              <StatusNowOpen size="md" showClock showSeason />
 
-              {BAKERY.schedule.note ? (
+              {season.schedule.note ? (
                 <p className="text-xs leading-relaxed text-[var(--wm-muted)]">
-                  {BAKERY.schedule.note}
+                  {season.schedule.note}
                 </p>
               ) : null}
             </GlassPanel>
           </Reveal>
+
+          {/* Второй сезон: как витрина работает вне показанного периода —
+              полосы сравнивают по часам, а не по памяти о прошлом годе. */}
+          {silentSeason ? (
+            <Reveal from="up" delay={0.14}>
+              <div className="flex flex-col gap-4 rounded-[1.4rem] border border-dashed border-[color-mix(in_oklab,var(--wm-ink)_16%,transparent)] p-6">
+                <span className="flex flex-col gap-1.5">
+                  <span className="text-[0.62rem] tracking-[0.24em] text-[var(--wm-muted)] uppercase">
+                    {COPY.otherSeasonTitle} · {silentSeason.chipLabel} · {silentSeason.periodLabel}
+                  </span>
+                  <span className="text-xs leading-relaxed text-[var(--wm-muted)]">
+                    {COPY.otherSeasonHint}
+                  </span>
+                </span>
+
+                <div className="flex flex-col gap-1.5 text-sm text-[var(--wm-muted)]">
+                  {silentSeason.schedule.entries.map((entry) => (
+                    <span key={entry.label} className="flex justify-between gap-4">
+                      <span>{entry.label}</span>
+                      <span className="num">{hoursText(entry)}</span>
+                    </span>
+                  ))}
+                </div>
+
+                <p className="text-xs leading-relaxed text-[var(--wm-muted)]">
+                  {silentSeason.schedule.note}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setPickedSeasonId(silentSeason.id)}
+                  className="inline-flex w-fit items-center gap-2 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_16%,transparent)] px-4 py-2 text-xs text-[var(--wm-muted)] transition-colors hover:border-[var(--wm-accent)] hover:text-[var(--wm-accent)]"
+                >
+                  <Icon name="sparkles" className="size-4" />
+                  {COPY.otherSeasonCta}
+                </button>
+              </div>
+            </Reveal>
+          ) : null}
 
           {/* Телефоны: три канала связи, звонок и копирование номера. */}
           <Reveal from="up" delay={0.14}>
