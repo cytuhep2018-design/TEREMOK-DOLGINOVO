@@ -2,247 +2,394 @@
 
 /**
  * ══════════════════════════════════════════════════════════════════════════
- * ЭКРАН 04 — ЛОКАЦИЯ, ГРАФИКИ И СВЯЗЬ
+ * ЛОКАЦИЯ — адрес, координаты, график и телефоны пекарни
  * ══════════════════════════════════════════════════════════════════════════
- * Финальный экран страницы собирает в одну исчерпывающую карточку места всё,
- * что нужно гостю, чтобы доехать: адрес и реквизиты, GPS-точку и Plus Code
- * с копированием в один тап, стилизованную схему участка, шесть графиков на
- * одной суточной шкале, четыре телефона и заявку в любой из пяти миров.
+ * Здесь всё, чтобы доехать и позвонить: адрес с фактическими реквизитами,
+ * GPS-координаты и Plus Code (копируются в буфер одним нажатием), короткие
+ * ссылки на карточку в Яндекс.Картах и Google Maps, график работы в виде
+ * семи суточных полос с отметкой «сейчас», телефоны и четыре кнопки заявки.
  *
- * Секция живёт в глобальном токене «TEREMOK gold»: она не принадлежит ни одному
- * из пяти миров и потому остаётся нейтральной, когда активен любой из них.
+ * Сегодняшний день и текущая минута приходят из внешнего стора часов
+ * (useNowStatus): на сервере снапшот null, поэтому полоски рисуются без
+ * подсветки, а отметка появляется после гидрации — расхождения HTML нет.
  * ══════════════════════════════════════════════════════════════════════════
  */
 
+import Image from "next/image";
+import { motion } from "framer-motion";
+import { Navigation } from "lucide-react";
 import { MagneticButton } from "@/components/motion/MagneticButton";
 import { Parallax } from "@/components/motion/Parallax";
 import { Reveal } from "@/components/motion/Reveal";
-import { useBooking } from "@/components/sections/BookingModal";
-import { ContactCards } from "@/components/sections/ContactCards";
 import { GeoCopy } from "@/components/sections/GeoCopy";
-import { ScheduleTimeline } from "@/components/sections/ScheduleTimeline";
-import { StylizedMap } from "@/components/sections/StylizedMap";
+import { useOrder } from "@/components/sections/OrderModal";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Icon } from "@/components/ui/Icon";
 import { PhoneLink } from "@/components/ui/PhoneLink";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StatusNowOpen } from "@/components/ui/StatusNowOpen";
-import { COMPLEX, SECTION_COPY, SECTION_IDS } from "@/data/teremok";
+import { BAKERY, ORDER_OPTION_BY_ID, SECTION_COPY, SECTION_IDS } from "@/data/teremok";
+import { useNowStatus } from "@/lib/hooks/useNowStatus";
+import {
+  WEEKDAYS_SHORT,
+  clamp,
+  cn,
+  dayBar,
+  hoursText,
+  timeToMinutes,
+  toPercent,
+} from "@/lib/utils";
+import type { ScheduleEntry } from "@/types/teremok";
 
-/**
- * Экран «Как добраться»: адрес, координаты, схема проезда, графики, телефоны
- * и четыре сценария заявки.
- */
+const COPY = SECTION_COPY.location;
+
+/** Строка графика для конкретного дня недели: строки объединяют будни. */
+function entryForDay(dayIndex: number): ScheduleEntry | null {
+  return BAKERY.schedule.entries.find((entry) => entry.days.includes(dayIndex)) ?? null;
+}
+
+/** Экран локации: адрес, координаты, маршруты, график и телефоны. */
 export function Location() {
-  const meta = SECTION_COPY.location;
-  const { open: openBooking } = useBooking();
+  const status = useNowStatus(BAKERY.schedule, BAKERY.timezone);
+  const { open } = useOrder();
 
-  const mainPhone = COMPLEX.phones.find((channel) => channel.id === "main");
+  /* Доля суток, прошедшая к текущему моменту: по ней бегут отметки «сегодня». */
+  const nowFraction = status
+    ? clamp((timeToMinutes(status.clock) ?? 0) / 1440, 0, 1)
+    : null;
 
   return (
     <section
       id={SECTION_IDS.location}
-      aria-label={meta.title}
-      className="relative overflow-hidden py-24 md:py-32"
+      className="relative border-t border-[color-mix(in_oklab,var(--wm-ink)_8%,transparent)] py-20 sm:py-24 lg:py-32"
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[color-mix(in_oklab,var(--color-brand-400)_45%,transparent)] to-transparent"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-24 -left-40 hidden size-96 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--color-brand-400)_14%,transparent),transparent_70%)] blur-3xl lg:block"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-40 bottom-24 hidden size-96 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--color-brand-500)_12%,transparent),transparent_70%)] blur-3xl xl:block"
-      />
-
-      <div className="container-wide">
-        {/* Шапка экрана + карточка адреса, которая живёт рядом всё время скролла секции. */}
-        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)]">
-          <Reveal>
+      <div className="mx-auto grid w-full max-w-[1480px] gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14 lg:px-10">
+        <div className="flex flex-col gap-10">
+          <Reveal from="up">
             <SectionHeading
-              kickerIndex={meta.index}
-              kicker={meta.kicker}
-              title={meta.title}
-              description={meta.description}
-              className="max-w-4xl"
-              titleClassName="max-w-none lg:text-6xl"
+              kicker={COPY.kicker}
+              kickerIndex={COPY.index}
+              title={COPY.title}
+              description={COPY.description}
             />
           </Reveal>
 
-          <Reveal delay={0.15} className="lg:sticky lg:top-28">
-            <GlassPanel flat radius="2xl" glowEdge className="flex flex-col gap-4 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="flex items-center gap-2.5 text-[0.62rem] font-semibold tracking-[0.24em] text-[var(--wm-muted)] uppercase">
-                  <Icon name="map-pin" className="size-4 text-[var(--wm-accent)]" />
-                  {meta.addressLabel}
+          <Reveal from="up" delay={0.06}>
+            <GlassPanel radius="2xl" glowEdge className="flex flex-col gap-6 p-6 sm:p-7">
+              <div className="flex items-start gap-4">
+                <span className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--wm-accent-soft)] text-[var(--wm-accent)]">
+                  <Icon name="map-pin" className="size-5" />
                 </span>
-                <StatusNowOpen size="sm" />
+                <span className="flex min-w-0 flex-col gap-2">
+                  <span className="text-[0.62rem] tracking-[0.24em] text-[var(--wm-muted)] uppercase">
+                    {COPY.addressLabel}
+                  </span>
+                  <span className="text-[1.05rem] leading-snug font-semibold text-[var(--wm-ink)]">
+                    {BAKERY.actualAddress}
+                  </span>
+                  <span className="text-sm leading-relaxed text-[var(--wm-muted)]">
+                    {COPY.addressHint}
+                  </span>
+                </span>
               </div>
 
-              <address className="text-lg leading-snug font-semibold text-[var(--wm-ink)] not-italic">
-                {COMPLEX.actualAddress}
-              </address>
+              {/* Координаты, Plus Code и часовой пояс копируются в буфер. */}
+              <div className="flex flex-col gap-3">
+                <GeoCopy
+                  label={COPY.geoLabel}
+                  value={BAKERY.geo.value}
+                  hint={COPY.geoHint}
+                  icon="map-pin"
+                />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <GeoCopy
+                    label={COPY.plusCodeLabel}
+                    value={BAKERY.geo.plusCode}
+                    hint={COPY.plusCodeHint}
+                    icon="navigation"
+                  />
+                  <GeoCopy
+                    label={COPY.timezoneLabel}
+                    value={`${BAKERY.timezone} · UTC+3`}
+                    hint={COPY.timezoneHint}
+                    icon="clock"
+                  />
+                </div>
+              </div>
 
-              <p className="text-xs leading-relaxed text-[var(--wm-muted)]">{meta.addressHint}</p>
+              <div className="flex flex-col gap-4 border-t border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] pt-5">
+                <span className="flex flex-col gap-1">
+                  <span className="text-[0.62rem] tracking-[0.24em] text-[var(--wm-muted)] uppercase">
+                    {COPY.routeLabel}
+                  </span>
+                  <span className="text-xs leading-relaxed text-[var(--wm-muted)]">
+                    {COPY.routeHint}
+                  </span>
+                </span>
 
-              <div className="flex flex-wrap gap-2">
-                {COMPLEX.routes.map((route) => (
-                  <MagneticButton
-                    key={route.provider}
-                    href={route.href}
-                    external
-                    size="sm"
-                    variant="outline"
-                    iconLeft={<Icon name="navigation" className="size-3.5" />}
-                  >
-                    {route.label}
-                  </MagneticButton>
+                <div className="flex flex-wrap gap-3">
+                  {BAKERY.routes.map((route) => (
+                    <a
+                      key={route.provider}
+                      href={route.href}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="inline-flex items-center gap-2.5 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_16%,transparent)] px-4 py-2.5 text-sm text-[var(--wm-ink)] transition-colors hover:border-[var(--wm-accent)] hover:text-[var(--wm-accent)]"
+                    >
+                      <Navigation className="size-4 text-[var(--wm-accent)]" aria-hidden="true" />
+                      {route.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </GlassPanel>
+          </Reveal>
+
+          {/* Реквизиты: кто именно печёт и продаёт выпечку в Долгиново. */}
+          <Reveal from="up" delay={0.12}>
+            <div className="flex flex-col gap-4 rounded-[1.4rem] border border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] p-6">
+              <span className="flex flex-col gap-1">
+                <span className="text-[0.62rem] tracking-[0.24em] text-[var(--wm-muted)] uppercase">
+                  {COPY.legalLabel}
+                </span>
+                <span className="text-xs leading-relaxed text-[var(--wm-muted)]">
+                  {COPY.legalHint}
+                </span>
+              </span>
+
+              <span className="text-lg leading-snug font-semibold text-[var(--wm-ink)]">
+                {BAKERY.legalName}
+              </span>
+
+              <span className="flex flex-col gap-1.5 text-sm leading-relaxed text-[var(--wm-muted)]">
+                <span>
+                  {COPY.legalLegalAddressLabel}:{" "}
+                  <span className="text-[var(--wm-ink)]">{BAKERY.legalAddress}</span>
+                </span>
+                <span>
+                  {COPY.legalActualAddressLabel}:{" "}
+                  <span className="text-[var(--wm-ink)]">{BAKERY.actualAddress}</span>
+                </span>
+              </span>
+            </div>
+          </Reveal>
+        </div>
+
+        <div className="flex flex-col gap-8">
+          {/* Фасад пекарни: реальный снимок здания на улице Советской. */}
+          <Reveal from="up" delay={0.06}>
+            <div className="relative aspect-[16/10] overflow-hidden rounded-[1.6rem]">
+              <Parallax className="absolute inset-0" y={30}>
+                <Image
+                  src={BAKERY.facade[0].src}
+                  alt={BAKERY.facade[0].alt}
+                  width={BAKERY.facade[0].width}
+                  height={BAKERY.facade[0].height}
+                  sizes="(max-width: 1024px) 92vw, 46vw"
+                  className="size-full scale-110 object-cover"
+                />
+              </Parallax>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-night-950/80 via-night-950/10 to-night-950/25"
+              />
+              {BAKERY.facade[0].caption ? (
+                <span className="absolute bottom-4 left-4 rounded-full bg-night-950/72 px-3.5 py-2 text-[0.62rem] tracking-[0.2em] text-[var(--wm-ink)] uppercase backdrop-blur-md">
+                  {BAKERY.facade[0].caption}
+                </span>
+              ) : null}
+              <span className="absolute top-4 right-4">
+                <StatusNowOpen size="sm" showClock />
+              </span>
+            </div>
+          </Reveal>
+
+          {/* График: семь суточных полос. Сегодняшний день подсвечен, по нему
+              бежит отметка текущего момента (часы — внешний стор useNowStatus). */}
+          <Reveal from="up" delay={0.1}>
+            <GlassPanel radius="2xl" className="flex flex-col gap-5 p-6">
+              <span className="flex flex-col gap-1.5">
+                <span className="text-[0.62rem] tracking-[0.24em] text-[var(--wm-muted)] uppercase">
+                  {COPY.scheduleLabel}
+                </span>
+                <span className="text-xs leading-relaxed text-[var(--wm-muted)]">
+                  {COPY.scheduleHint}
+                </span>
+              </span>
+
+              <ul className="flex flex-col gap-2">
+                {WEEKDAYS_SHORT.map((day, dayIndex) => {
+                  const entry = entryForDay(dayIndex);
+                  const bar = entry ? dayBar(entry) : null;
+                  const isToday = status?.dayIndex === dayIndex;
+
+                  return (
+                    <li
+                      key={day}
+                      aria-label={`${day}: ${entry ? hoursText(entry) : COPY.closedLabel}`}
+                      className={cn(
+                        "grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-1.5 transition-colors duration-500",
+                        isToday && "bg-[color-mix(in_oklab,var(--wm-accent)_10%,transparent)]",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "text-[0.68rem] tracking-[0.18em] uppercase",
+                          isToday ? "text-[var(--wm-accent)]" : "text-[var(--wm-muted)]",
+                        )}
+                      >
+                        {day}
+                      </span>
+
+                      {/* Полоса = целые сутки; залита только часть открытия. */}
+                      <span className="relative block h-3 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--wm-ink)_8%,transparent)]">
+                        {bar ? (
+                          <motion.span
+                            initial={{ width: 0, left: toPercent(bar.start) }}
+                            animate={{ width: toPercent(bar.width), left: toPercent(bar.start) }}
+                            transition={{
+                              duration: 0.9,
+                              ease: [0.16, 1, 0.3, 1],
+                              delay: dayIndex * 0.05,
+                            }}
+                            className={cn(
+                              "absolute inset-y-0 rounded-full",
+                              isToday
+                                ? "bg-gradient-to-r from-[var(--wm-accent-2)] to-[var(--wm-accent)]"
+                                : "bg-[color-mix(in_oklab,var(--wm-accent)_55%,transparent)]",
+                            )}
+                          />
+                        ) : null}
+
+                        {isToday && nowFraction !== null ? (
+                          <motion.span
+                            aria-hidden="true"
+                            initial={{ left: 0 }}
+                            animate={{ left: toPercent(nowFraction) }}
+                            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+                            className="absolute inset-y-[-3px] w-0.5 rounded-full bg-[var(--wm-ink)]"
+                          />
+                        ) : null}
+                      </span>
+
+                      <span className="num text-xs whitespace-nowrap text-[var(--wm-muted)]">
+                        {entry ? hoursText(entry) : COPY.closedLabel}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {/* Ось суток: каждая полоса — это целые сутки от 00:00 до 24:00. */}
+              <span
+                aria-hidden="true"
+                className="flex items-center justify-between pl-[3.75rem] text-[0.6rem] tracking-[0.18em] text-[var(--wm-muted)] uppercase"
+              >
+                {COPY.axisLabel.map((tick) => (
+                  <span key={tick} className="num">
+                    {tick}
+                  </span>
                 ))}
-              </div>
+              </span>
 
-              {mainPhone ? (
-                <PhoneLink channel={mainPhone} variant="compact" className="w-fit" />
+              <span
+                aria-label={COPY.legendAriaLabel}
+                className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--wm-muted)]"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="h-3 w-8 rounded-full bg-gradient-to-r from-[var(--wm-accent-2)] to-[var(--wm-accent)]" />
+                  {COPY.todayLabel}
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="h-3 w-8 rounded-full bg-[color-mix(in_oklab,var(--wm-accent)_55%,transparent)]" />
+                  {BAKERY.schedule.headline}
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="h-3 w-8 rounded-full bg-[color-mix(in_oklab,var(--wm-ink)_8%,transparent)]" />
+                  {COPY.closedLabel}
+                </span>
+              </span>
+
+              <StatusNowOpen size="md" showClock />
+
+              {BAKERY.schedule.note ? (
+                <p className="text-xs leading-relaxed text-[var(--wm-muted)]">
+                  {BAKERY.schedule.note}
+                </p>
               ) : null}
             </GlassPanel>
           </Reveal>
-        </div>
 
-        {/* Схема участка слева, точные координаты и реквизиты — справа. */}
-        <div className="mt-8 grid gap-4 lg:grid-cols-12">
-          <Reveal className="lg:col-span-7">
-            <StylizedMap />
-          </Reveal>
-
-          <Reveal delay={0.1} from="up" className="flex flex-col gap-4 lg:col-span-5">
-            <GeoCopy label={meta.geoLabel} value={COMPLEX.geo.value} hint={meta.geoHint} icon="map-pin" />
-            <GeoCopy
-              label={meta.plusCodeLabel}
-              value={COMPLEX.geo.plusCode}
-              hint={meta.plusCodeHint}
-              icon="navigation"
-              numeric={false}
-            />
-
-            <GlassPanel flat radius="2xl" className="flex flex-col gap-3.5 p-5">
-              <span className="flex items-center gap-2.5 text-[0.62rem] font-semibold tracking-[0.24em] text-[var(--wm-muted)] uppercase">
-                <Icon name="badge-check" className="size-4 text-[var(--wm-accent)]" />
-                {meta.legalLabel}
+          {/* Телефоны: три канала связи, звонок и копирование номера. */}
+          <Reveal from="up" delay={0.14}>
+            <div className="flex flex-col gap-4 rounded-[1.4rem] border border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] p-6">
+              <span className="flex flex-col gap-1.5">
+                <span className="text-[0.62rem] tracking-[0.24em] text-[var(--wm-muted)] uppercase">
+                  {COPY.contactsLabel}
+                </span>
+                <span className="text-xs leading-relaxed text-[var(--wm-muted)]">
+                  {COPY.contactsHint}
+                </span>
               </span>
-              <p className="text-xs leading-relaxed text-[var(--wm-muted)]">{meta.legalHint}</p>
 
-              <dl className="flex flex-col gap-3.5 border-t border-[color-mix(in_oklab,var(--wm-ink)_8%,transparent)] pt-4">
-                <div className="flex flex-col gap-1">
-                  <dt className="text-[0.6rem] font-semibold tracking-[0.2em] text-[var(--wm-muted)] uppercase">
-                    {meta.legalLegalAddressLabel}
-                  </dt>
-                  <dd className="text-sm leading-snug text-[var(--wm-ink)]">
-                    <span className="font-semibold">{COMPLEX.legalName}</span>
-                    <span className="text-[var(--wm-muted)]"> · </span>
-                    {COMPLEX.legalAddress}
-                  </dd>
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <dt className="text-[0.6rem] font-semibold tracking-[0.2em] text-[var(--wm-muted)] uppercase">
-                    {meta.legalActualAddressLabel}
-                  </dt>
-                  <dd className="text-sm leading-snug text-[var(--wm-ink)]">
-                    {COMPLEX.actualAddress}
-                  </dd>
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <dt className="text-[0.6rem] font-semibold tracking-[0.2em] text-[var(--wm-muted)] uppercase">
-                    {meta.timezoneLabel}
-                  </dt>
-                  <dd className="flex flex-wrap items-center gap-2 text-sm leading-snug text-[var(--wm-ink)]">
-                    <span className="num">{COMPLEX.timezone}</span>
-                    <span className="text-[0.68rem] text-[var(--wm-muted)]">{meta.timezoneHint}</span>
-                  </dd>
-                </div>
-              </dl>
-            </GlassPanel>
-          </Reveal>
-        </div>
-
-        {/* Графики всех шести расписаний и телефоны в один тап. */}
-        <div className="mt-4 grid gap-4 lg:grid-cols-12">
-          <Reveal className="lg:col-span-7">
-            <ScheduleTimeline />
+              <div className="flex flex-col">
+                {BAKERY.phones.map((channel) => (
+                  <PhoneLink key={channel.id} channel={channel} />
+                ))}
+              </div>
+            </div>
           </Reveal>
 
-          <Reveal delay={0.12} className="lg:col-span-5">
-            <GlassPanel flat radius="2xl" glowEdge className="h-full p-5">
-              <ContactCards />
-            </GlassPanel>
-          </Reveal>
-        </div>
+          {/* Заявка: четыре сценария из формы — торты, караваи, партии, вопрос. */}
+          <Reveal from="up" delay={0.18}>
+            <GlassPanel radius="2xl" glowEdge className="flex flex-col gap-5 p-6">
+              <span className="flex items-center gap-3">
+                <Icon name="cake-slice" className="size-5 text-[var(--wm-accent)]" />
+                <span className="text-[0.62rem] tracking-[0.24em] text-[var(--wm-muted)] uppercase">
+                  {COPY.bookingLabel}
+                </span>
+              </span>
 
-        {/* Заявка в любой из миров: четыре сценария, один и тот же оператор. */}
-        <Reveal delay={0.12} className="mt-4">
-          <Parallax y={20}>
-            <GlassPanel radius="3xl" glowEdge className="relative overflow-hidden p-6 sm:p-8">
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_120%_at_100%_0%,color-mix(in_oklab,var(--color-brand-500)_16%,transparent),transparent_55%)]"
-              />
+              <p className="text-sm leading-relaxed text-[var(--wm-muted)]">
+                {COPY.bookingText}
+              </p>
 
-              <div className="relative flex flex-col gap-6">
-                <div className="flex flex-wrap items-end justify-between gap-6">
-                  <div className="flex max-w-2xl flex-col gap-2.5">
-                    <h3 className="text-2xl leading-[1.06] font-semibold tracking-[0.01em] text-balance text-[var(--wm-ink)] sm:text-4xl">
-                      {meta.bookingLabel}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-[var(--wm-muted)]">
-                      {meta.bookingText}
-                    </p>
-                  </div>
+              <div className="flex flex-wrap gap-3">
+                <MagneticButton
+                  onClick={() => open("cake")}
+                  iconLeft={<Icon name={ORDER_OPTION_BY_ID.cake.icon} className="size-4" />}
+                >
+                  {COPY.bookingCakeCta}
+                </MagneticButton>
 
-                  <p className="flex max-w-sm items-center gap-2.5 text-[0.68rem] leading-relaxed text-[var(--wm-muted)]">
-                    <Icon name="clock" className="size-4 shrink-0 text-[var(--color-brand-400)]" />
-                    {meta.asideCtaHint}
-                  </p>
-                </div>
+                <MagneticButton
+                  variant="outline"
+                  onClick={() => open("karavai")}
+                  iconLeft={<Icon name={ORDER_OPTION_BY_ID.karavai.icon} className="size-4" />}
+                >
+                  {COPY.bookingKaravaiCta}
+                </MagneticButton>
 
-                <div className="flex flex-wrap gap-2.5">
-                  <MagneticButton
-                    onClick={() => openBooking("complex")}
-                    iconLeft={<Icon name="hand-platter" className="size-4" />}
-                  >
-                    {meta.bookingCta}
-                  </MagneticButton>
-                  <MagneticButton
-                    variant="outline"
-                    onClick={() => openBooking("banquet")}
-                    iconLeft={<Icon name="crown" className="size-4" />}
-                  >
-                    {meta.bookingBanquetCta}
-                  </MagneticButton>
-                  <MagneticButton
-                    variant="outline"
-                    onClick={() => openBooking("bar")}
-                    iconLeft={<Icon name="wine" className="size-4" />}
-                  >
-                    {meta.bookingBarCta}
-                  </MagneticButton>
-                  <MagneticButton
-                    variant="outline"
-                    onClick={() => openBooking("bakery")}
-                    iconLeft={<Icon name="croissant" className="size-4" />}
-                  >
-                    {meta.bookingBakeryCta}
-                  </MagneticButton>
-                </div>
+                <MagneticButton
+                  variant="outline"
+                  onClick={() => open("batch")}
+                  iconLeft={<Icon name={ORDER_OPTION_BY_ID.batch.icon} className="size-4" />}
+                >
+                  {COPY.bookingBatchCta}
+                </MagneticButton>
+
+                <MagneticButton
+                  variant="ghost"
+                  onClick={() => open("question")}
+                  iconLeft={<Icon name={ORDER_OPTION_BY_ID.question.icon} className="size-4" />}
+                >
+                  {COPY.bookingCta}
+                </MagneticButton>
               </div>
             </GlassPanel>
-          </Parallax>
-        </Reveal>
+          </Reveal>
+        </div>
       </div>
     </section>
   );
 }
-
-

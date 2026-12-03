@@ -1,8 +1,12 @@
-# ТЕРЕМОК — архитектура имиджевого сайта комплекса
+# ТЕРЕМОК — архитектура сайта пекарни и кондитерской
 
-**Концепция.** Флагманский анимационный сайт-визитка многопрофильного комплекса «ТЕРЕМОК».
-Никакой коммерции: ни цен, ни корзины, ни каталога. Только образ, навигация по пяти «мирам»,
-координаты и заявки. Каждая страница — кинематографичная сцена с инерционным скроллом.
+**Концепция.** Флагманский анимационный сайт-визитка ремесленной пекарни и
+кондитерской «ТЕРЕМОК» в агрогородке Долгиново. Никакой коммерции: ни цен, ни
+корзины, ни каталога. Один экран-конвейер (витрина → ремесло → ассортимент →
+утро пекарни → кадры → как добраться → контакты), координаты и четыре сценария
+заявки. Каждая секция — кинематографичная сцена с инерционным скроллом.
+Никаких «миров», бара-клуба, продуктового магазина, стройтоваров и банкетного
+зала: только хлеб, закваска, сдоба, пироги и торты на заказ.
 
 **Стек (зафиксированные версии):**
 
@@ -14,49 +18,59 @@
 | `tailwindcss` | 4.3.5 | дизайн-токены через `@theme` в CSS (без `tailwind.config.js`) |
 | `framer-motion` | 14.14.0 | `useScroll`, `useTransform`, `useSpring`, `layoutId`, `AnimatePresence` |
 | `lenis` | 1.3.30 | плавный инерционный скролл |
-| `lucide-react` | 1.85.0 | иконография зон и контактов |
+| `lucide-react` | 1.85.0 | иконография — только «хлебный» набор, реестр в `src/lib/icons.ts` |
 
-**Реальные реквизиты комплекса (единственный источник — `src/data/teremok.ts` → `COMPLEX`):**
+**Реальные реквизиты пекарни (единственный источник — `src/data/teremok.ts` → `BAKERY`):**
 
 | Поле | Значение |
 |---|---|
-| Название комплекса | «ТЕРЕМОК» |
+| Название и профиль | «ТЕРЕМОК» — пекарня и кондитерская (`name`, `kind`) |
 | Юридическое лицо | ООО «ГРЕС-плюс» |
 | Юридический адрес | Республика Беларусь, 220036, г. Минск |
 | Фактический адрес | 222424, Республика Беларусь, Минская область, Вилейский район, аг. Долгиново, ул. Советская, 2А |
-| GPS-координаты | `54.645719, 27.477832` (значение для копирования — одной строкой) |
+| Короткий адрес | аг. Долгиново, ул. Советская, 2А |
+| GPS-координаты | `54.645719, 27.477832` (`geo.value` — одной строкой, для копирования) |
 | Plus Code | `JFWG+5X Долгиново` |
 | Часовой пояс | `Europe/Minsk` (UTC+3) — расчёт статуса «Открыто сейчас» |
 | Маршрут (Яндекс Карты) | https://yandex.by/maps/-/CXsp5QPR |
 | Маршрут (Google Maps) | https://maps.app.goo.gl/7DTVE7mkm6BFK4nk9 |
-| Основной / администрация | +375 (1771) 2-19-65 · +375 (1771) 3-60-00 |
-| Мобильный / заказы | +375 (29) 608-82-82 |
-| Бар «Теремок» (бронь столиков) | +375 (29) 352-22-35 |
+| Телефон пекарни (`main`) | +375 (1771) 2-19-65 — наличие выпечки, ассортимент и график |
+| Телефон заказов (`order`) | +375 (29) 608-82-82 — торты и караваи на заказ, партии выпечки |
+| График работы | Пн–Пт 07:00–19:00 · Сб 07:00–17:00 · Вс 08:00–15:00 |
+| Домен для метаданных и JSON-LD | `siteUrl` = https://teremok-dolginovo.by |
 
-> Примечание: в задании телефон бара упоминался и как `+375 (29) 352-22-35`, и как `+375 (29) 608-82-82`.
-> В данные положены оба: `352-22-35` — выделенная линия бара, `608-82-82` — общий приём заказов.
-> Замена на один номер — правкой одного объекта `DIRECTIONS.bar` в `src/data/teremok.ts`.
+> Примечание: в задании номер `+375 (29) 608-82-82` упоминался и как «телефон
+> бара». Сайт играет в пекарню, поэтому номер лежит в канале `order` — приём
+> заказов на торты, караваи и партии выпечки. Замена на другой номер — правка
+> одного объекта `BAKERY.phones` в `src/data/teremok.ts`.
 
 ---
 
 ## 0. Принципы, на которых держится архитектура
 
-1. **Данные отдельно от JSX.** Ни одной текстовой константы внутри компонентов: весь контент,
-   палитры, телефоны, часы и фотографии — из `src/data/teremok.ts`. Дизайн-система читает
-   палитру как CSS-переменные (`--wm-*`), поэтому переключение «мира» — это смена одного
-   объекта в inline-стиле, а не правка стилей.
+1. **Данные отдельно от JSX.** Ни одной текстовой константы внутри компонентов: контент,
+   телефоны, часы, фотографии, реплики кнопок и тексты формы заявки — из
+   `src/data/teremok.ts` (`BAKERY`, `CRAFT_PILLARS`, `CATEGORIES`, `MORNING_TIMELINE`,
+   `GALLERY_IMAGES`, `ORDER_OPTIONS`, `SECTION_COPY`). Палитра одна и живёт CSS-переменными
+   `--wm-*` в `:root` (`src/app/globals.css`), поэтому ребрендинг — правка токенов,
+   а не стилей компонентов.
 2. **Анимация = скролл-привязка, а не таймеры.** Все параллаксы строятся на `useScroll({ target })`
    + `useTransform`, значения завязаны на `useSpring` — так анимация остаётся прерываемой и
    не «дёргается» при реверс-скролле.
-3. **Один `layoutId` на один морфинг.** Пилюля навигации, табы направлений и обложки галерей
-   используют разные `layoutId`, чтобы Framer Motion не путал общие элементы.
+3. **Один `layoutId` на один морфинг.** Пилюля активной ссылки шапки (`header-nav-active`),
+   вкладки сценариев заявки (`order-scenario-pill`), фильтр галереи (`gallery-filter-pill`)
+   и обложка открытого кадра (`gallery-<id>`) используют разные `layoutId`, чтобы
+   Framer Motion не путал общие элементы.
 4. **Degraded motion.** Всё, что движется, оборачивается в `useReducedMotion()`-гейт: при
    `prefers-reduced-motion` остаются только кросс-фейды opacity без трансформаций.
-5. **Доступность.** `aria-label` на всех иконочных кнопках, focus-trap + `Esc` в модалках,
-   клавиатурная навигация `←/→` в Навигаторе и Лайтбоксе, `focus-visible`-обводки из токенов.
-6. **Производительность.** Фото — Unsplash CDN с фиксированными параметрами `?q=80&w=…&auto=format&fit=crop`,
-   `loading="lazy"` + `decoding="async"` ниже первого экрана, размеры кадров зафиксированы
-   через `aspect-ratio` (нет CLS), тяжёлые слои (3D-tilt, blur) отключены на мобильных.
+5. **Доступность.** `aria-label` на всех иконочных кнопках, focus-trap + `Esc` в форме заявки,
+   клавиатурная навигация `←/→` и `Esc` в Лайтбоксе, `aria-current` у активного экрана шапки,
+   `focus-visible`-обводки из токенов.
+6. **Производительность.** Фото — только локальные снимки из `public/images/bakery/` и
+   `public/images/CENTR/`: внешних CDN (Unsplash и прочих) в проекте нет. Интринсик-размеры
+   `width`/`height` лежат в данных, поэтому первый кадр получает `priority`, остальные —
+   ленивую загрузку, а сдвигов layout (CLS) нет; тяжёлые слои (3D-tilt, blur) отключены
+   на мобильных.
  7. **Часы — вне клиентского рендера.** Next 16 на `cacheComponents` признаёт нестабильным
     значением `new Date()` / `Date.now()`, прочитанные во время prerender клиентского
     компонента. Всё, что связано со временем, живёт по двум схемам: клиентские часы
@@ -81,43 +95,58 @@ e:\VS CODE\PORTAL HTML XLEB\
 ├─ ARCHITECTURE.md                  этот документ
 ├─ package.json  name: "teremok"
 ├─ next.config.ts                   локальный dev-режим: cacheComponents + allowedDevOrigins,
-│                                   images.unoptimized, remotePatterns → images.unsplash.com
+│                                   images.unoptimized (свои jpg, оптимизатор не нужен)
 │                                   (output/basePath для GitHub Pages закомментированы)
 ├─ .github/workflows/deploy.yml     деплой на Pages только вручную (workflow_dispatch, out/)
 ├─ tsconfig.json  eslint.config.mjs  postcss.config.mjs  next-env.d.ts  .gitignore
 ├─ public/
-│  ├─ favicon.svg  icon.svg         марка «Т» (терем-окно)
 │  ├─ textures/grain.svg            плёночное зерно для overlay-слоя
-│  └─ map/dolginovo-plan.svg        стилизованный план (Этап 3)
+│  ├─ images/bakery/*.jpg           21 реальный кадр пекарни: витрина, цех, печь, полка
+│  └─ images/CENTR/facade-*.jpg     2 реальных снимка фасада на улице Советской
+│                                   (иконка сайта — src/app/icon.svg: марка «Т»-терем-окно)
 └─ src/
    ├─ app/
-   │  ├─ layout.tsx                 шрифты, <LenisProvider>, метаданные, JSON-LD, <ScrollProgress/>
-   │  ├─ page.tsx                   конвейер экранов: Hero → Navigator → Directions → Gallery → Location → Footer
-   │  ├─ globals.css                Tailwind v4 `@theme`, 5 палитр-скоупов, keyframes, utilities
+   │  ├─ layout.tsx                 шрифты, метаданные, JSON-LD Bakery, <LenisProvider>,
+   │  │                             <OrderProvider>, <ScrollProgress/>, <NoiseOverlay/>, <CursorGlow/>
+   │  ├─ page.tsx                   конвейер экранов: Hero → Craft → Assortment →
+   │  │                             MorningTimeline → Gallery → Location → Footer
+   │  ├─ globals.css                Tailwind v4 `@theme`, одна бренд-палитра в `:root`,
+   │  │                             keyframes, utilities (`.num`, стекло, focus-обводки)
    │  └─ sitemap.ts  robots.ts  icon.svg
-   ├─ types/teremok.ts              доменные типы: DirectionId, Direction, Photo, Schedule, Fact, Feature, ComplexInfo
-   ├─ data/teremok.ts               РЕАЛЬНЫЕ реквизиты + 5 направлений + производные выборки
+   ├─ types/teremok.ts              доменные типы: IconName, CategoryId, OrderScenario, Photo,
+   │                                Fact, Feature, CraftPillar, ProductCategory, MorningStep,
+   │                                Schedule(+Entry), PhoneChannel, GeoPoint, RouteLink,
+   │                                BakeryInfo, OrderOption, GalleryImage(+Group), GalleryFilter,
+   │                                NavItem
+   ├─ data/teremok.ts               РЕАЛЬНЫЕ реквизиты `BAKERY` + `CRAFT_PILLARS`/`CRAFT_FEATURES`
+   │                                + 4 `CATEGORIES` + 8 шагов `MORNING_TIMELINE` + `GALLERY_IMAGES`
+   │                                + `ORDER_OPTIONS` (4 сценария) + `NAV_SECTIONS` + `SECTION_COPY`
    ├─ lib/
    │  ├─ base-path.ts               BASE_PATH (/TEREMOK-DOLGINOVO), SITE_URL, withBasePath(), absoluteUrl()
-   │  ├─ utils.ts                   cn(), toPhoneHref(), pad2(), clamp(), photoUrl()
+   │  ├─ jsonld.ts                  JSON-LD `Bakery`: адрес, geo, телефоны, часы, маршруты, offers
+   │  ├─ icons.ts                   `ICONS: Record<IconName, LucideIcon>` — только «хлебный» набор
+   │  ├─ utils.ts                   cn(), toPhoneHref(), pickPhone(), pad2(), clamp(), splitSentences(),
+   │  │                             pluralizeRu(), hoursText(), dayBar(), toPercent(), timeToMinutes(),
+   │  │                             todayIso(), formatDateRu(), controller Lenis (register/get)
    │  └─ hooks/
    │     ├─ useActiveSection.ts     IntersectionObserver → активный якорь для шапки
-   │     ├─ useCopyToClipboard.ts   копирование GPS + тост, fallback на execCommand
+   │     ├─ useNowStatus.ts         «Открыто сейчас» по Europe/Minsk через useSyncExternalStore
+   │     │                          (серверный снапшот null — нет расхождения HTML при гидрации)
+   │     ├─ useTodayIso.ts          минимальная дата выдачи — тоже внешний стор, null на сервере
+   │     ├─ useCopyToClipboard.ts   копирование GPS и Plus Code, fallback на execCommand
    │     ├─ useCountUp.ts           счётчики фактов (rAF + spring, старт по inView)
    │     ├─ useMouseParallax.ts     нормализованные -1…1 координаты курсора (desktop)
-   │     ├─ useLockBodyScroll.ts    стоп Lenis + html overflow при открытых оверлеях
-   │     └─ useNowStatus.ts         «Открыто сейчас» по Europe/Minsk (Этап 3)
+   │     └─ useLockBodyScroll.ts    стоп Lenis + html overflow при открытых оверлеях
    └─ components/
       ├─ layout/
-      │  ├─ Header.tsx              fixed, blur по скроллу, активный раздел, CTA «Забронировать»
-      │  ├─ MobileNav.tsx           полноэкранное меню, стаггер ссылок
-      │  ├─ ScrollProgress.tsx      тонкая полоса прогресса, цвет = активный мир
+      │  ├─ Header.tsx              fixed, blur по скроллу, активный экран, телефон, CTA заявки
+      │  ├─ MobileNav.tsx           полноэкранное меню: экраны, статус, телефоны, кнопка заявки
+      │  ├─ ScrollProgress.tsx      тонкая полоса прогресса прокрутки
       │  ├─ NoiseOverlay.tsx        grain + vignette + световые пятна (fixed, pointer-events-none)
       │  ├─ CursorGlow.tsx          курсор-подсветка (desktop, off при reduced-motion)
-      │  └─ Footer.tsx              контакты, юр. данные ООО «ГРЕС-плюс», копирайт
+      │  └─ Footer.tsx              id="contacts": адрес, GPS, график, телефоны, якоря, реквизиты
       ├─ motion/
-      │  ├─ LenisProvider.tsx       Lenis + rAF, синхронизация со скроллом framer-motion
-      │  ├─ WorldThemeProvider.tsx  контекст активного направления + CSS-переменные --wm-*
+      │  ├─ LenisProvider.tsx       Lenis + rAF + единый API прокрутки useScrollTo()
       │  ├─ SplitText.tsx           посимвольный кинетический заголовок (blur→резкость, clip-mask)
       │  ├─ LineMaskText.tsx        построчное проявление текста из-под маски
       │  ├─ Reveal.tsx              whileInView-проявление с направлением и стаггером
@@ -128,19 +157,17 @@ e:\VS CODE\PORTAL HTML XLEB\
       │  ├─ Marquee.tsx             бесконечная бегущая строка ключевых слов
       │  └─ Counter.tsx             живой счётчик факта
       ├─ sections/
-      │  ├─ Hero.tsx                ЭКРАН 1
-      │  ├─ DirectionQuickDock.tsx  интерактивная панель 5 переходов в Hero
-      │  ├─ Navigator.tsx           ЭКРАН 2 — полноэкранный морфинг 5 миров
-      │  ├─ Directions.tsx          ЭКРАН 3 — обёртка над пятью историями
-      │  ├─ DirectionStory.tsx      одна история направления (коллаж + факты + часы + галерея)
-      │  ├─ Gallery.tsx             ЭКРАН 4 — Bento-галерея с фильтрацией
-      │  ├─ FilterTabs.tsx          BentoGrid.tsx
-      │  ├─ Location.tsx            ЭКРАН 5 — GPS, маршруты, графики, карта, связь
-      │  ├─ StylizedMap.tsx  GeoCopy.tsx  ScheduleTimeline.tsx  ContactCards.tsx
-      │  ├─ Lightbox.tsx            полноэкранный просмотр (shared layout с миниатюрой)
-      │  └─ BookingModal.tsx        модалка заявки (4 сценария)
+      │  ├─ Hero.tsx                ЭКРАН 1 — параллакс витрины, статус, счётчики, бегущая строка
+      │  ├─ Craft.tsx               ЭКРАН 2 — липкая колонка, три столпа ремесла, четыре тезиса
+      │  ├─ Assortment.tsx          ЭКРАН 3 — четыре категории с 3D-наклоном и кнопкой заявки
+      │  ├─ MorningTimeline.tsx     ЭКРАН 4 — восемь шагов утра с живой отметкой «сейчас»
+      │  ├─ Gallery.tsx             ЭКРАН 5 — bento-сетка кадров с фильтром и shared-layout
+      │  ├─ Location.tsx            ЭКРАН 6 — адрес, GPS, маршруты, график-полосы, телефоны, заявка
+      │  ├─ Lightbox.tsx            полноэкранный просмотр кадра (shared layout с миниатюрой)
+      │  ├─ GeoCopy.tsx             строка координат/Plus Code с копированием в один тап
+      │  └─ OrderModal.tsx          модалка заявки (торт, каравай, партия, вопрос) + OrderProvider
       └─ ui/
-         Button.tsx  Badge.tsx  SectionHeading.tsx  Kicker.tsx
+         Button.tsx  Badge.tsx  SectionHeading.tsx  Kicker.tsx  BrandMark.tsx
          PhoneLink.tsx  StatusNowOpen.tsx  GlassPanel.tsx  Icon.tsx
 ```
 
@@ -149,7 +176,7 @@ e:\VS CODE\PORTAL HTML XLEB\
 | Слой | Правило |
 |---|---|
 | `app/` | Только сборка страницы, метаданные, шрифты. Никакой анимации и вёрстки секций. |
-| `data/` | Единственный источник контента и цветов. Типы гарантируют полноту всех 5 направлений. |
+| `data/` | Единственный источник контента и палитры. Типы гарантируют полноту категорий, сценариев заявки и кадров. |
 | `motion/` | Переиспользуемые анимационные примитивы, про тематику «Теремка» не знают. |
 | `sections/` | Композиция примитивов + контент из данных. Каждая секция — клиентский компонент. |
 | `ui/` | Презентабельные примитивы без анимации (кнопка, бейдж, заголовок секции). |
@@ -158,17 +185,18 @@ e:\VS CODE\PORTAL HTML XLEB\
 ### 1.2 Поток состояния между экранами
 
 ```
-WorldThemeProvider (активный DirectionId + CSS-переменные --wm-*)
-   ↑ по скроллу (SectionsSpy)            ↓ по клику
-Hero.QuickDock → lenis.scrollTo("#world-bakery")
-Navigator → setActiveWorld(id) → морфинг фона/акцентов + синхронизация ScrollProgress
-DirectionStory(id) ← скоуп палитры через inline style={{ "--wm-accent": … }}
-Gallery → Lightbox(фото, контекст направления)
-Location → BookingModal(сценарий = DirectionId | "complex")
+LenisProvider (rAF + useScrollTo/scrollToTop) ← Header, MobileNav и Footer катят к якорям
+   ↑ скролл                                     ↓ клик
+useActiveSection(SPY_SECTION_IDS) → подсветка пункта шапки (пилюля layoutId="header-nav-active")
+OrderProvider (isOpen + scenario) → Hero, Assortment, Location и Footer зовут open(scenario)
+Gallery (filter + activeId)       → Lightbox через shared layoutId="gallery-<id>"
+MorningTimeline, Location, Footer ← часы внешнего стора useNowStatus, а не new Date() в рендере
+OrderModal (минимум даты выдачи)  ← useTodayIso: то же чтение только после монтирования
 ```
 
-Общий стор намеренно минимален: один React-контекст + локальный `useState` в секциях.
-Redux/Zustand не нужны — единственный «глобальный» факт это какое направление сейчас активно.
+Общий стор намеренно минимален: два React-контекста (прокрутка и заявка) + локальный
+`useState` в секциях. Redux/Zustand не нужны — «глобальных» фактов два: куда прокручивать
+страницу и какая заявка сейчас открыта.
 
 ### 1.3 Команды
 
@@ -176,6 +204,8 @@ Redux/Zustand не нужны — единственный «глобальны�
 npm run dev          # http://localhost:3000
 npm run build        # продуктовая сборка — гейт каждого этапа
 npx tsc --noEmit     # быстрая проверка типов перед сборкой
+npx eslint src       # линтер: ошибок и предупреждений быть не должно
+npx next start       # проверить уже собранную версию (после npm run build)
 ```
 
 ## 2. Публикация на GitHub Pages (ВРЕМЕННО ВЫКЛЮЧЕНО)

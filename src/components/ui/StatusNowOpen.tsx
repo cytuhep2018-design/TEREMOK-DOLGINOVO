@@ -1,7 +1,7 @@
 "use client";
 
 import { useNowStatus } from "@/lib/hooks/useNowStatus";
-import { COMPLEX } from "@/data/teremok";
+import { BAKERY } from "@/data/teremok";
 import { cn } from "@/lib/utils";
 import type { Schedule } from "@/types/teremok";
 
@@ -16,12 +16,12 @@ interface StatusNowOpenProps {
 
 /**
  * Пилюля «Открыто сейчас»: считается по таймзоне Europe/Minsk из графика
- * комплекса. До первой сверки показывает нейтральный скелетон — так нет
+ * пекарни. До первой сверки показывает нейтральный скелетон — так нет
  * расхождения серверного и клиентского HTML.
  */
 export function StatusNowOpen({
-  schedule = COMPLEX.schedule,
-  timeZone = COMPLEX.timezone,
+  schedule = BAKERY.schedule,
+  timeZone = BAKERY.timezone,
   className,
   showClock = false,
   size = "md",

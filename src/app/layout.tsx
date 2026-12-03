@@ -6,9 +6,8 @@ import { Header } from "@/components/layout/Header";
 import { NoiseOverlay } from "@/components/layout/NoiseOverlay";
 import { ScrollProgress } from "@/components/layout/ScrollProgress";
 import { LenisProvider } from "@/components/motion/LenisProvider";
-import { WorldSpy, WorldThemeProvider } from "@/components/motion/WorldThemeProvider";
-import { BookingProvider } from "@/components/sections/BookingModal";
-import { COMPLEX, MARQUEE_WORDS } from "@/data/teremok";
+import { OrderProvider } from "@/components/sections/OrderModal";
+import { BAKERY, MARQUEE_WORDS } from "@/data/teremok";
 import { SITE_URL, absoluteUrl } from "@/lib/base-path";
 import { localBusinessJsonLd } from "@/lib/jsonld";
 
@@ -34,7 +33,8 @@ const cormorant = Cormorant_Garamond({
   display: "swap",
 });
 
-const facade = COMPLEX.facade[0];
+/* В OG-превью идёт витрина с выпечкой: самый «вкусный» кадр, он же фон первого экрана. */
+const showcase = BAKERY.hero;
 
 /*
  * metadataBase — адрес опубликованного сайта (GitHub Pages в подпапке
@@ -46,36 +46,36 @@ const facade = COMPLEX.facade[0];
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${COMPLEX.name} — ${COMPLEX.tagline} в Долгиново`,
-    template: `%s · ${COMPLEX.name}`,
+    default: `${BAKERY.name} — ${BAKERY.tagline} в Долгиново`,
+    template: `%s · ${BAKERY.name}`,
   },
-  description: COMPLEX.description,
-  applicationName: COMPLEX.name,
-  authors: [{ name: COMPLEX.legalName }],
-  creator: COMPLEX.legalName,
-  keywords: [...MARQUEE_WORDS, COMPLEX.shortAddress],
+  description: BAKERY.description,
+  applicationName: BAKERY.name,
+  authors: [{ name: BAKERY.legalName }],
+  creator: BAKERY.legalName,
+  keywords: [...MARQUEE_WORDS, BAKERY.shortAddress],
   alternates: { canonical: absoluteUrl("/") },
   openGraph: {
     type: "website",
     locale: "ru_BY",
     url: absoluteUrl("/"),
-    siteName: COMPLEX.name,
-    title: `${COMPLEX.name} — ${COMPLEX.tagline}`,
-    description: COMPLEX.description,
+    siteName: `${BAKERY.name} — пекарня и кондитерская в Долгиново`,
+    title: `${BAKERY.name} — ${BAKERY.tagline}`,
+    description: BAKERY.description,
     images: [
       {
-        url: absoluteUrl(facade.src),
-        width: facade.width,
-        height: facade.height,
-        alt: facade.alt,
+        url: absoluteUrl(showcase.src),
+        width: showcase.width,
+        height: showcase.height,
+        alt: showcase.alt,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${COMPLEX.name} — ${COMPLEX.tagline}`,
-    description: COMPLEX.description,
-    images: [absoluteUrl(facade.src)],
+    title: `${BAKERY.name} — ${BAKERY.tagline}`,
+    description: BAKERY.description,
+    images: [absoluteUrl(showcase.src)],
   },
   robots: { index: true, follow: true },
 };
@@ -88,33 +88,29 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="relative flex min-h-full flex-col overflow-x-clip bg-[var(--wm-bg)] text-[var(--wm-ink)]">
         <LenisProvider>
-          <WorldThemeProvider>
-            <WorldSpy />
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[120] focus:rounded-full focus:bg-[var(--wm-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-night-950"
+          >
+            К основному содержимому
+          </a>
 
-            <a
-              href="#main"
-              className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[120] focus:rounded-full focus:bg-[var(--wm-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-night-950"
-            >
-              К основному содержимому
-            </a>
+          <ScrollProgress />
+          <NoiseOverlay />
+          <CursorGlow />
 
-            <ScrollProgress />
-            <NoiseOverlay />
-            <CursorGlow />
+          {/* Провайдер заявки держит модалку в конце DOM: так она лежит поверх
+              всех экранов, а шапка и секции видят useOrder(). */}
+          <OrderProvider>
+            <Header />
+            {children}
+          </OrderProvider>
 
-            {/* Провайдер заявки держит модалку последней в DOM: так она лежит
-                поверх всех экранов, а шапка и секции видят useBooking(). */}
-            <BookingProvider>
-              <Header />
-              {children}
-            </BookingProvider>
-
-            <script
-              type="application/ld+json"
-              suppressHydrationWarning
-              dangerouslySetInnerHTML={{ __html: localBusinessJsonLd() }}
-            />
-          </WorldThemeProvider>
+          <script
+            type="application/ld+json"
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{ __html: localBusinessJsonLd() }}
+          />
         </LenisProvider>
       </body>
     </html>

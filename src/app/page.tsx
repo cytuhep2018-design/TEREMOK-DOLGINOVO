@@ -1,10 +1,11 @@
 import { cacheLife } from "next/cache";
 import { Footer } from "@/components/layout/Footer";
-import { Directions } from "@/components/sections/Directions";
+import { Assortment } from "@/components/sections/Assortment";
+import { Craft } from "@/components/sections/Craft";
 import { Gallery } from "@/components/sections/Gallery";
 import { Hero } from "@/components/sections/Hero";
 import { Location } from "@/components/sections/Location";
-import { Navigator } from "@/components/sections/Navigator";
+import { MorningTimeline } from "@/components/sections/MorningTimeline";
 
 /**
  * Год юридической строки подвала. Footer — клиентский компонент, а new Date()
@@ -19,9 +20,10 @@ async function buildYear(): Promise<number> {
 }
 
 /**
- * Конвейер экранов: Hero → Navigator → Directions → Gallery → Location → Footer.
- * Этап 1 — первый экран и подвал; экраны «миров», галереи и локации
- * подключаются на Этапе 2 в этом же порядке.
+ * Одностраничник пекарни «ТЕРЕМОК»: витрина → ремесло → ассортимент →
+ * утро пекарни → кадры → как добраться → подвал-контакты. Магазинов,
+ * бара и банкетного зала в конвейере больше нет: только хлеб, закваска,
+ * сдоба, пироги и торты на заказ.
  */
 export default async function Page() {
   const year = await buildYear();
@@ -29,8 +31,9 @@ export default async function Page() {
   return (
     <main id="main">
       <Hero />
-      <Navigator />
-      <Directions />
+      <Craft />
+      <Assortment />
+      <MorningTimeline />
       <Gallery />
       <Location />
       <Footer year={year} />

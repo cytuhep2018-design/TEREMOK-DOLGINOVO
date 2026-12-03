@@ -1,91 +1,61 @@
 /**
- * Доменные типы сайта комплекса «ТЕРЕМОК».
+ * Доменные типы сайта пекарни и кондитерской «ТЕРЕМОК».
  * Все данные живут в src/data/teremok.ts — компоненты только читают эти типы.
  */
 
-/** Идентификаторы пяти «миров» комплекса. */
-export type DirectionId = "bakery" | "bar" | "grocery" | "hardware" | "banquet";
+/** Идентификаторы витрины: на что разделён ассортимент выпечки. */
+export type CategoryId = "sourdough" | "pastry" | "cakes" | "morning";
 
-/** Сценарий заявки: конкретное направление или комплекс целиком. */
-export type BookingScenario = DirectionId | "complex";
+/** Сценарий заявки: что именно заказывают в пекарне. */
+export type OrderScenario = "cake" | "karavai" | "batch" | "question";
 
-/** Канал связи (телефон) — реальные номера комплекса. */
-export type PhoneChannelId = "main" | "admin" | "mobile" | "bar";
+/** Канал связи (телефон) — реальные номера пекарни. */
+export type PhoneChannelId = "main" | "order";
 
 /**
  * Доступные в проекте иконки Lucide.
  * Реестр и соответствие имён — в src/lib/icons.ts (Record<IconName, LucideIcon>).
+ * Список намеренно «хлебный»: иконок бара, продуктового и стройтоварного
+ * магазина здесь нет — сайт рассказывает только о выпечке.
  */
 export type IconName =
-  | "croissant"
   | "wheat"
+  | "sprout"
+  | "flame"
+  | "flame-kindling"
+  | "chef-hat"
+  | "hand-platter"
+  | "croissant"
   | "cake-slice"
   | "cookie"
-  | "flame"
-  | "wine"
-  | "glass-water"
-  | "music-2"
-  | "mic"
-  | "gift"
-  | "shopping-basket"
-  | "shopping-cart"
-  | "leaf"
-  | "apple"
-  | "salad"
-  | "wrench"
-  | "hammer"
-  | "brick-wall"
-  | "paint-roller"
-  | "ruler"
-  | "hard-hat"
-  | "crown"
-  | "sparkles"
-  | "calendar-heart"
-  | "heart-handshake"
-  | "users"
-  | "star"
-  | "truck"
-  | "shield-check"
+  | "sandwich"
+  | "coffee"
+  | "milk"
+  | "utensils"
   | "timer"
-  | "palette"
-  | "party-popper"
-  | "quote"
-  | "utensils-crossed"
-  | "store"
+  | "hourglass"
+  | "sunrise"
+  | "clock"
+  | "sparkles"
   | "badge-check"
-  | "hand-platter"
+  | "shield-check"
+  | "star"
+  | "gift"
+  | "crown"
+  | "heart-handshake"
+  | "calendar-heart"
+  | "quote"
+  | "store"
+  | "map-pin"
+  | "navigation"
   | "phone"
   | "phone-call"
-  | "map-pin"
-  | "clock"
-  | "navigation";
+  | "send"
+  | "leaf";
 
-/**
- * Палитра «мира». Значения попадают в CSS-переменные --wm-*
- * (см. src/app/globals.css), поэтому смена мира = смена одного объекта.
- */
-export interface Palette {
-  /** Основной акцент мира. */
-  accent: string;
-  /** Полупрозрачный акцент для подложек. */
-  accentSoft: string;
-  /** Второй акцент (неон / подсветка / блики). */
-  accent2: string;
-  /** Глубокий фон сцены. */
-  bg: string;
-  /** Поверхность карточек и панелей. */
-  surface: string;
-  /** Основной текст на фоне мира. */
-  ink: string;
-  /** Приглушённый текст. */
-  muted: string;
-  /** Мягкое свечение (rgba) для теней и ореолов. */
-  glow: string;
-}
-
-/** Фотография: локальный файл из public/ или снимок из Unsplash CDN. */
+/** Фотография: только локальный файл из public/images (внешних CDN нет). */
 export interface Photo {
-  /** Путь вида /images/bakery/1.jpg или абсолютный URL. */
+  /** Путь вида /images/bakery/32.jpg или /images/CENTR/facade-2.jpg. */
   src: string;
   alt: string;
   /** Интринсик-размеры — дают корректный aspect-ratio и убирают CLS. */
@@ -94,7 +64,7 @@ export interface Photo {
   caption?: string;
 }
 
-/** Факт-счётчик («40+ сортов хлеба»). */
+/** Факт-счётчик («40+ видов выпечки каждый день»). */
 export interface Fact {
   value: number;
   prefix?: string;
@@ -102,11 +72,63 @@ export interface Fact {
   label: string;
 }
 
-/** Тезис направления (иконка + заголовок + текст). */
+/** Тезис с иконкой: «Печём на месте». */
 export interface Feature {
   icon: IconName;
   title: string;
   text: string;
+}
+
+/**
+ * Столп ремесла: закваска, печь, ручная работа. Каждый столп — экран
+ * философии с реальным кадром пекарни и короткой метрикой.
+ */
+export interface CraftPillar {
+  id: string;
+  /** Порядковый номер в нумерации экранов: «01». */
+  index: string;
+  icon: IconName;
+  title: string;
+  text: string;
+  /** Короткая метрика-подпись: «36 часов холодного брожения». */
+  stat: string;
+  /** Реальный кадр цеха, печи или полки. */
+  photo: Photo;
+}
+
+/** Категория ассортимента — карточка витрины с 3D-наклоном. */
+export interface ProductCategory {
+  id: CategoryId;
+  /** Порядковый номер карточки: «01». */
+  index: string;
+  /** Название категории: «Хлеб на закваске». */
+  name: string;
+  /** Слоган карточки: «Хлеб, который ждут с утра». */
+  headline: string;
+  /** Пояснение категории. */
+  description: string;
+  icon: IconName;
+  /** Реальный кадр категории. */
+  image: Photo;
+  /** Что именно печём — короткий список. */
+  items: string[];
+  /** Примечание о свежести и партиях. */
+  note: string;
+  /** Сценарий заявки, который открывает кнопка карточки. */
+  scenario: OrderScenario;
+  /** Подпись кнопки карточки. */
+  ctaLabel: string;
+}
+
+/** Шаг таймлайна утра пекарни: от замеса до свежей партии на прилавке. */
+export interface MorningStep {
+  /** Время старта шага «HH:MM» — по времени Долгиново. */
+  time: string;
+  title: string;
+  text: string;
+  icon: IconName;
+  /** Короткая заметка: «тесто отдыхает 40 минут». */
+  meta?: string;
 }
 
 /** Строка графика работы: машиночитаемая (для статуса «Открыто сейчас») + подпись. */
@@ -123,7 +145,7 @@ export interface ScheduleEntry {
   note?: string;
 }
 
-/** График работы мира или комплекса целиком. */
+/** График работы пекарни. */
 export interface Schedule {
   headline: string;
   entries: ScheduleEntry[];
@@ -142,7 +164,7 @@ export interface PhoneChannel {
   icon: IconName;
 }
 
-/** Географическая точка комплекса. */
+/** Географическая точка пекарни. */
 export interface GeoPoint {
   lat: number;
   lng: number;
@@ -158,49 +180,14 @@ export interface RouteLink {
   href: string;
 }
 
-/** Одно из пяти направлений комплекса. */
-export interface Direction {
-  id: DirectionId;
-  /** Порядковый номер мира в навигации (1…5). */
-  order: number;
-  /** Полное название: «Пекарня и кондитерская». */
+/**
+ * Реквизиты и контакты пекарни и кондитерской «ТЕРЕМОК» — единственный
+ * источник истины: от metadata и JSON-LD до подвала и модалки заявки.
+ */
+export interface BakeryInfo {
   name: string;
-  /** Короткое название для доков и вкладок: «Пекарня». */
-  shortName: string;
-  /** Надстрочник секции: «Мир 01 · ремесленная выпечка». */
-  kicker: string;
-  /** Заголовок-слоган мира. */
-  headline: string;
-  /** Короткая строка-атмосфера. */
-  tagline: string;
-  /** Лид-абзац. */
-  lead: string;
-  /** История мира, 2–3 абзаца. */
-  story: string[];
-  /** Что внутри — короткий чек-лист. */
-  offers: string[];
-  icon: IconName;
-  /** Якорь секции направления: #world-bakery. */
-  anchor: string;
-  palette: Palette;
-  /** Ключевые слова для бегущей строки и навигатора. */
-  keywords: string[];
-  facts: Fact[];
-  features: Feature[];
-  schedule: Schedule;
-  /** Главное фото мира (полноэкранные сцены). */
-  hero: Photo;
-  /** Фото для коллажей и галереи. */
-  gallery: Photo[];
-  /** Телефон мира, если у него выделенная линия. */
-  phone?: PhoneChannelId;
-  /** Подпись к кнопке действия. */
-  ctaLabel: string;
-}
-
-/** Реквизиты и контактные данные комплекса (единственный источник истины). */
-export interface ComplexInfo {
-  name: string;
+  /** Формат заведения: «пекарня и кондитерская». */
+  kind: string;
   legalName: string;
   legalAddress: string;
   actualAddress: string;
@@ -215,72 +202,72 @@ export interface ComplexInfo {
   tagline: string;
   description: string;
   phones: PhoneChannel[];
-  /** Реальные фотографии фасада. */
+  /** Реальные фотографии фасада (public/images/CENTR). */
   facade: Photo[];
+  /** Главный кадр первого экрана — витрина с выпечкой. */
+  hero: Photo;
   facts: Fact[];
   schedule: Schedule;
+  /** Подпись главной кнопки первого экрана. */
+  ctaLabel: string;
 }
 
-/**
- * Сценарий заявки в модалке: одно из пяти направлений либо
- * весь комплекс целиком («complex»).
- */
-export interface BookingOption {
-  id: BookingScenario;
-  /** Подпись вкладки-сценария: «Банкетный зал». */
+/** Сценарий заявки в модалке: торт, каравай, партия выпечки или вопрос. */
+export interface OrderOption {
+  id: OrderScenario;
+  /** Подпись вкладки-сценария: «Торт на заказ». */
   label: string;
-  /** Короткая подпись под вкладкой: «дата под ключ». */
+  /** Короткая подпись под вкладкой: «именинный, детский, праздничный». */
   hint: string;
   icon: IconName;
-  /** Акцент сценария: красит модалку под свой мир. */
-  accent: string;
   /** Телефон, по которому звонят сразу после отправки. */
   phone: PhoneChannelId;
-  /** Подпись кнопки отправки: «Забронировать дату». */
+  /** Подпись кнопки отправки: «Заказать торт». */
   submitLabel: string;
-  /** Приглашение над полями формы — голос мира, который принимает заявку. */
+  /** Приглашение над полями — голос пекарни, которая принимает заявку. */
   invitation: string;
   /** Подсказка в текстовом поле комментария. */
   placeholder: string;
+  /** Подпись поля объёма: «Сколько человек угощаем». */
+  portionsLabel: string;
+  /** Подсказка к полю объёма. */
+  portionsHint: string;
+  /** Поле объёма обязательно для этого сценария. */
+  portionsRequired: boolean;
+  /** Дата выдачи обязательна для этого сценария. */
+  dateRequired: boolean;
   /** Что именно уточняем по этому сценарию — список на экране подтверждения. */
   checklist: string[];
 }
 
-/**
- * Мир, к которому привязан кадр галереи: пять направлений плюс
- * снимки фасада комплекса.
- */
-export type GalleryWorldId = DirectionId | "complex";
+/** Кадры делятся на два блока: пекарня (витрина, цех, выпечка) и фасад. */
+export type GalleryGroupId = "bakery" | "facade";
 
-/** Значение фильтра Bento-галереи: «все миры» или один конкретный. */
-export type GalleryFilterId = GalleryWorldId | "all";
+/** Значение фильтра галереи: «все кадры» или одна группа. */
+export type GalleryFilterId = GalleryGroupId | "all";
 
-/** Кадр Bento-галереи: фотография + привязка к своему миру. */
-export interface GalleryItem extends Photo {
-  /** Стабильный ключ кадра: путь без расширения либо id кадра Unsplash. */
+/** Кадр галереи: фотография + привязка к своей группе. */
+export interface GalleryImage extends Photo {
+  /** Стабильный ключ кадра: путь без директории и расширения («bakery/32»). */
   id: string;
-  world: GalleryWorldId;
-  /** Подпись мира на плитке и в Лайтбоксе: «Пекарня», «Бар-клуб». */
-  worldLabel: string;
-  /** Иконка мира для чипа-маркера. */
-  worldIcon: IconName;
-  /** Акцент мира — цветная точка и подсветка плитки. */
-  accent: string;
+  group: GalleryGroupId;
+  /** Подпись группы на плитке и в Лайтбоксе: «Пекарня», «Фасад». */
+  groupLabel: string;
+  /** Иконка группы для чипа-маркера. */
+  groupIcon: IconName;
 }
 
-/** Чип фильтра галереи (счётчик кадра берётся из GALLERY_COUNTS). */
+/** Чип фильтра галереи (счётчик кадров берётся из GALLERY_COUNTS). */
 export interface GalleryFilter {
   id: GalleryFilterId;
   label: string;
   icon: IconName;
 }
 
-/** Пункт навигации шапки. */
+/** Пункт навигации шапки: якорь экрана + подпись. */
 export interface NavItem {
-  kind: "world" | "anchor";
+  anchor: string;
   label: string;
-  /** Для kind === "world". */
-  world?: DirectionId;
-  /** Для kind === "anchor". */
-  anchor?: string;
 }
+
+

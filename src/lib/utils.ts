@@ -1,5 +1,4 @@
-import type { CSSProperties } from "react";
-import type { Direction, DirectionId, Palette, PhoneChannel } from "@/types/teremok";
+import type { PhoneChannel } from "@/types/teremok";
 
 /**
  * Классы: склейка truthy-значений, вложенные массивы поддерживаются.
@@ -39,74 +38,19 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-/**
- * URL фотографии. Локальные пути из public/ отдаются как есть,
- * внешние (Unsplash) дополняются параметрами оптимизации.
- */
-export function photoUrl(
-  src: string,
-  options: { width?: number; quality?: number } = {},
-): string {
-  if (!src.startsWith("http")) return src;
-  const url = new URL(src);
-  url.searchParams.set("auto", "format");
-  url.searchParams.set("fit", "crop");
-  url.searchParams.set("q", String(options.quality ?? 80));
-  if (options.width) url.searchParams.set("w", String(options.width));
-  return url.toString();
-}
-
-/** CSS-переменные палитры мира — кладутся в inline-стиль обёртки секции. */
-export function worldVars(palette: Palette): CSSProperties {
-  return {
-    "--wm-accent": palette.accent,
-    "--wm-accent-soft": palette.accentSoft,
-    "--wm-accent-2": palette.accent2,
-    "--wm-bg": palette.bg,
-    "--wm-surface": palette.surface,
-    "--wm-ink": palette.ink,
-    "--wm-muted": palette.muted,
-    "--wm-glow": palette.glow,
-  } as CSSProperties;
-}
-
-/** Атрибуты скоупа палитры: data-world + переменные. */
-export function worldScope(palette: Palette, id: DirectionId) {
-  return {
-    "data-world": id,
-    style: worldVars(palette),
-  } as const;
-}
-
-export function worldAnchor(id: DirectionId): string {
-  return `world-${id}`;
-}
-
-/** Ищет направление по id; кидает ошибку, если id неизвестен. */
-export function pickDirection(
-  directions: Direction[],
-  id: DirectionId,
-): Direction {
-  const found = directions.find((direction) => direction.id === id);
-  if (!found) {
-    throw new Error(`Направление «${id}» отсутствует в DIRECTIONS`);
-  }
-  return found;
-}
-
-/** Телефон комплекса по id канала. */
+/** Телефон пекарни по id канала. */
 export function pickPhone(
   phones: PhoneChannel[],
   id: PhoneChannel["id"],
 ): PhoneChannel {
   const found = phones.find((phone) => phone.id === id);
   if (!found) {
-    throw new Error(`Телефонный канал «${id}» отсутствует в COMPLEX.phones`);
+    throw new Error(`Телефонный канал «${id}» отсутствует в BAKERY.phones`);
   }
   return found;
 }
 
-/** Ссылка на маршрут с координатами комплекса в query (fallback, если короткая ссылка недоступна). */
+/** Ссылка на маршрут с координатами пекарни в query (fallback, если короткая ссылка недоступна). */
 export function routeWithGeo(href: string, geo: { lat: number; lng: number }): string {
   return `${href}?z=17&ll=${geo.lng}%2C${geo.lat}&l=map`;
 }
@@ -144,7 +88,7 @@ export function splitSentences(text: string, limit = 3): string[] {
  */
 export function pluralizeRu(
   count: number,
-  forms: [string, string, string],
+  forms: readonly [string, string, string],
 ): string {
   const value = Math.abs(Math.trunc(count));
   const mod10 = value % 10;

@@ -2,19 +2,17 @@
 
 /**
  * ══════════════════════════════════════════════════════════════════════════
- * ЗАЯВКА В «ТЕРЕМОК» — провайдер модалки + сам диалог
+ * ЗАЯВКА В ПЕКАРНЮ — провайдер модалки + сам диалог
  * ══════════════════════════════════════════════════════════════════════════
- * Кнопки «Забронировать», «Заказать торт», «Подобрать материалы» и кнопки
- * экрана локации ведут в один диалог: `BookingProvider` держит его состояние
- * на уровне layout, а любая секция открывает нужным сценарием —
- * `useBooking().open("bar")`. Сценарий перекрашивает модалку в палитру своего
- * мира (те же `--wm-*`, что у секций), поэтому заявка выглядит как мир, куда
- * человек идёт.
+ * Кнопки «Заказать торт или каравай», кнопки карточек ассортимента и кнопки
+ * экрана локации ведут в один диалог: `OrderProvider` держит его состояние на
+ * уровне layout, а любая секция открывает нужным сценарием —
+ * `useOrder().open("karavai")`.
  *
- * Даты — только через эффект. `new Date()` внутри клиентского рендера Next 16
- * на cacheComponents признаёт нестабильным значением prerender, поэтому
- * минимальная дата заявки появляется после mount: до первой сверки у поля нет
- * `min`, и серверный HTML с клиентским не расходится.
+ * Даты — только через внешний стор. `new Date()` внутри клиентского рендера
+ * Next 16 на cacheComponents признаёт нестабильным значением prerender,
+ * поэтому минимальная дата заявки появляется после mount (useTodayIso): до
+ * первой сверки у поля нет `min`, и серверный HTML с клиентским не расходится.
  *
  * Сервера у сайта-визитки нет: заявка не улетает в API, а показывается
  * готовой сводкой с кнопкой «Позвонить сейчас» — честно и полезно гостю.
@@ -42,10 +40,10 @@ import { Kicker } from "@/components/ui/Kicker";
 import { useLockBodyScroll } from "@/lib/hooks/useLockBodyScroll";
 import { useTodayIso } from "@/lib/hooks/useTodayIso";
 import {
-  BOOKING_OPTION_BY_ID,
-  BOOKING_OPTIONS,
-  COMPLEX,
-  DIRECTION_BY_ID,
+  BAKERY,
+  DEFAULT_ORDER_SCENARIO,
+  ORDER_OPTIONS,
+  ORDER_OPTION_BY_ID,
   SECTION_COPY,
 } from "@/data/teremok";
 import {
@@ -55,104 +53,105 @@ import {
   isValidPhoneBy,
   pickPhone,
   toPhoneHref,
-  worldVars,
 } from "@/lib/utils";
-import type { BookingOption, BookingScenario } from "@/types/teremok";
+import type { OrderOption, OrderScenario } from "@/types/teremok";
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-/** Сценарии, где дата обязательна: зал и бар держат дату до созвона. */
-const DATE_REQUIRED: readonly BookingScenario[] = ["banquet", "bar"];
-
-/** Посадка без рассадки: за этим диапазоном гостей нужен разговор с залом. */
-const GUESTS_MIN = 1;
-const GUESTS_MAX = 120;
+/**
+ * Объём заказа: число сверяем с диапазоном, а текст вида
+ * «10 хлебов и 20 ватрушек» проверяем только на непустоту.
+ */
+const PORTIONS_MIN = 1;
+const PORTIONS_MAX = 200;
 
 /** Фокусные элементы диалога — по ним ходит трап клавиатуры. */
 const FOCUSABLE_SELECTOR =
   "button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])";
 
-interface BookingController {
-  /** Открыть диалог; без аргумента — сценарий по умолчанию (банкетный зал). */
-  open: (scenario?: BookingScenario) => void;
+interface OrderController {
+  /** Открыть диалог; без аргумента — сценарий по умолчанию (торт на заказ). */
+  open: (scenario?: OrderScenario) => void;
   isOpen: boolean;
-  scenario: BookingScenario;
+  scenario: OrderScenario;
 }
 
-const BookingContext = createContext<BookingController>({
+const OrderContext = createContext<OrderController>({
   open: () => undefined,
   isOpen: false,
-  scenario: "banquet",
+  scenario: DEFAULT_ORDER_SCENARIO,
 });
 
-/** Открыть заявку из любой секции: `const { open } = useBooking()`. */
-export function useBooking(): BookingController {
-  return useContext(BookingContext);
+/** Открыть заявку из любой секции: `const { open } = useOrder()`. */
+export function useOrder(): OrderController {
+  return useContext(OrderContext);
 }
 
 /**
  * Держит состояние диалога над всей страницей: шапка, первый экран, карточки
- * миров и экран локации открывают одну и ту же модалку, а не свою копию.
+ * ассортимента и экран локации открывают одну и ту же модалку, а не свою копию.
  */
-export function BookingProvider({ children }: { children: ReactNode }) {
+export function OrderProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [scenario, setScenario] = useState<BookingScenario>("banquet");
+  const [scenario, setScenario] = useState<OrderScenario>(DEFAULT_ORDER_SCENARIO);
 
-  const open = useCallback((next?: BookingScenario) => {
+  const open = useCallback((next?: OrderScenario) => {
     if (next) setScenario(next);
     setIsOpen(true);
   }, []);
 
   const close = useCallback(() => setIsOpen(false), []);
 
-  const value = useMemo<BookingController>(
+  const value = useMemo<OrderController>(
     () => ({ open, isOpen, scenario }),
     [open, isOpen, scenario],
   );
 
   return (
-    <BookingContext.Provider value={value}>
+    <OrderContext.Provider value={value}>
       {children}
-      <BookingModal
+      <OrderModal
         scenario={scenario}
         open={isOpen}
         onClose={close}
         onScenarioChange={setScenario}
       />
-    </BookingContext.Provider>
+    </OrderContext.Provider>
   );
 }
 
 /** Поля заявки: всё в одном объекте, чтобы сброс был одной строкой. */
-interface BookingForm {
+interface OrderForm {
   name: string;
   phone: string;
   date: string;
-  guests: string;
+  portions: string;
   message: string;
 }
 
-type FieldKey = keyof BookingForm;
+type FieldKey = keyof OrderForm;
 type FormErrors = Partial<Record<FieldKey, string>>;
-type BookingCopy = typeof SECTION_COPY.booking;
+type OrderCopy = (typeof SECTION_COPY)["order"];
 
-const EMPTY_FORM: BookingForm = {
+const EMPTY_FORM: OrderForm = {
   name: "",
   phone: "",
   date: "",
-  guests: "",
+  portions: "",
   message: "",
 };
 
 /**
  * Проверка заявки. Даты сравниваем строками ISO: лексикографический порядок
  * у «ГГГГ-ММ-ДД» совпадает с хронологическим, поэтому время не разбираем.
+ * Поле объёма терпеливое: текстовый ответ тоже принят, а число сверяется
+ * с диапазоном PORTIONS_MIN…PORTIONS_MAX.
  */
 function validateForm(
-  form: BookingForm,
-  scenario: BookingScenario,
+  form: OrderForm,
+  option: OrderOption,
   minDate: string,
-  copy: BookingCopy,
+  copy: OrderCopy,
 ): FormErrors {
   const errors: FormErrors = {};
 
@@ -160,15 +159,19 @@ function validateForm(
   if (!isValidPhoneBy(form.phone)) errors.phone = copy.errorPhone;
 
   if (!form.date) {
-    if (DATE_REQUIRED.includes(scenario)) errors.date = copy.errorDate;
+    if (option.dateRequired) errors.date = copy.errorDate;
   } else if (minDate && form.date < minDate) {
     errors.date = copy.errorDatePast;
   }
 
-  if (form.guests) {
-    const guests = Number.parseInt(form.guests, 10);
-    if (Number.isNaN(guests) || guests < GUESTS_MIN || guests > GUESTS_MAX) {
-      errors.guests = copy.errorGuests;
+  const portions = form.portions.trim();
+  if (!portions) {
+    if (option.portionsRequired) errors.portions = copy.errorPortions;
+  } else {
+    const numeric = Number.parseInt(portions, 10);
+    const isPlainNumber = String(numeric) === portions;
+    if (isPlainNumber && (numeric < PORTIONS_MIN || numeric > PORTIONS_MAX)) {
+      errors.portions = copy.errorPortions;
     }
   }
 
@@ -241,44 +244,47 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
  * Диалог заявки: открыт, пока `open === true`. Выход проигрывается через
  * AnimatePresence, фокус возвращается на кнопку, которая диалог открыла.
  */
-function BookingModal({
+function OrderModal({
   scenario,
   open,
   onClose,
   onScenarioChange,
 }: {
-  scenario: BookingScenario;
+  scenario: OrderScenario;
   open: boolean;
   onClose: () => void;
-  onScenarioChange: (scenario: BookingScenario) => void;
+  onScenarioChange: (scenario: OrderScenario) => void;
 }) {
   const reducedMotion = useReducedMotion() ?? false;
-  const copy = SECTION_COPY.booking;
-  const option: BookingOption = BOOKING_OPTION_BY_ID[scenario];
-  const phone = pickPhone(COMPLEX.phones, option.phone);
+  const copy = SECTION_COPY.order;
+  const option = ORDER_OPTION_BY_ID[scenario];
+  const phone = pickPhone(BAKERY.phones, option.phone);
 
-  const [form, setForm] = useState<BookingForm>(EMPTY_FORM);
+  const [form, setForm] = useState<OrderForm>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [sent, setSent] = useState(false);
 
   /* «Сегодня» приходит извне через useSyncExternalStore: new Date() внутри
      клиентского рендера Next 16 признаёт нестабильным значением prerender. */
-  const minDate = useTodayIso(COMPLEX.timezone);
-
-
-  /* Смена сценария перекрашивает модалку и снимает ошибку даты: в одних
-     мирах дата обязательна (зал, бар), в других — подсказка. */
-  const handleScenarioChange = useCallback(
-    (next: BookingScenario) => {
-      onScenarioChange(next);
-      setErrors((current) => (current.date ? { ...current, date: undefined } : current));
-    },
-    [onScenarioChange],
-  );
+  const minDate = useTodayIso(BAKERY.timezone);
 
   const panelRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const nameRef = useRef<HTMLInputElement | null>(null);
+
+  /* Смена сценария снимает ошибку даты и объёма: в одних сценариях поля
+     обязательны (торт, каравай), в других — просто подсказка. */
+  const handleScenarioChange = useCallback(
+    (next: OrderScenario) => {
+      onScenarioChange(next);
+      setErrors((current) =>
+        current.date || current.portions
+          ? { ...current, date: undefined, portions: undefined }
+          : current,
+      );
+    },
+    [onScenarioChange],
+  );
 
   const reset = useCallback(() => {
     setForm(EMPTY_FORM);
@@ -307,9 +313,7 @@ function BookingModal({
       const panel = panelRef.current;
       if (!panel) return;
 
-      const focusable = Array.from(
-        panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      );
+      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
       const firstEl = focusable[0];
       const lastEl = focusable[focusable.length - 1];
       if (!firstEl || !lastEl) return;
@@ -350,12 +354,9 @@ function BookingModal({
     };
   }, [open, sent]);
 
-  /* Сценарий красит модалку палитрой своего мира: те же переменные --wm-*. */
-  const world = scenario === "complex" ? null : DIRECTION_BY_ID[scenario];
-
-  const tabs = useMemo<MorphTabItem<BookingScenario>[]>(
+  const tabs = useMemo<MorphTabItem<OrderScenario>[]>(
     () =>
-      BOOKING_OPTIONS.map((item) => ({
+      ORDER_OPTIONS.map((item) => ({
         id: item.id,
         label: item.label,
         hint: item.hint,
@@ -377,7 +378,7 @@ function BookingModal({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const nextErrors = validateForm(form, scenario, minDate, copy);
+    const nextErrors = validateForm(form, option, minDate, copy);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -388,7 +389,7 @@ function BookingModal({
     <AnimatePresence>
       {open ? (
         <motion.div
-          key="booking-overlay"
+          key="order-overlay"
           role="dialog"
           aria-modal="true"
           aria-label={`${copy.title}: ${option.label}`}
@@ -398,6 +399,7 @@ function BookingModal({
           transition={{ duration: reducedMotion ? 0.2 : 0.36, ease: EASE_OUT_EXPO }}
           className="fixed inset-0 z-[210] bg-night-950/92 backdrop-blur-2xl"
         >
+          {/* Клик мимо панели закрывает диалог: под панелью лежит невидимый слой. */}
           <button
             type="button"
             onClick={handleClose}
@@ -412,12 +414,11 @@ function BookingModal({
               role="document"
               tabIndex={-1}
               data-lenis-prevent
-              style={world ? worldVars(world.palette) : undefined}
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 48, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 28, scale: 0.97 }}
               transition={{ duration: reducedMotion ? 0.2 : 0.6, ease: EASE_OUT_EXPO }}
-              className="palette-morph glass no-scrollbar max-h-[calc(100svh-3rem)] w-full max-w-[62rem] overflow-y-auto rounded-[1.9rem] shadow-[0_80px_200px_-60px_rgba(0,0,0,0.95)] outline-none"
+              className="no-scrollbar max-h-[calc(100svh-3rem)] w-full max-w-[58rem] overflow-y-auto rounded-[1.9rem] bg-[color-mix(in_oklab,var(--wm-surface)_78%,transparent)] shadow-[0_80px_200px_-60px_rgba(0,0,0,0.95)] outline-none backdrop-blur-2xl"
             >
               <span
                 aria-hidden="true"
@@ -449,245 +450,256 @@ function BookingModal({
               <AnimatePresence mode="wait">
                 {sent ? (
                   <motion.div
-                    key="booking-sent"
-                    initial={{ opacity: 0, y: reducedMotion ? 0 : 22 }}
+                    key="order-sent"
+                    initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 30 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: reducedMotion ? 0.2 : 0.5, ease: EASE_OUT_EXPO }}
-                    className="flex flex-col gap-6 p-5 sm:p-7"
+                    exit={{ opacity: 0, y: -16 }}
+                    transition={{ duration: reducedMotion ? 0.2 : 0.54, ease: EASE_OUT_EXPO }}
+                    className="p-5 sm:p-7"
                   >
-                    <div className="flex items-start gap-4">
-                      <motion.span
-                        initial={{ scale: reducedMotion ? 1 : 0.6, opacity: reducedMotion ? 0 : 1 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ type: "spring", stiffness: 260, damping: 18 }}
-                        className="flex size-14 shrink-0 items-center justify-center rounded-full border border-[color-mix(in_oklab,var(--wm-accent)_45%,transparent)] bg-[var(--wm-accent-soft)] text-[var(--wm-accent)]"
-                      >
-                        <Check className="size-7" aria-hidden="true" />
-                      </motion.span>
+                    <span className="flex size-14 items-center justify-center rounded-2xl bg-[color-mix(in_oklab,var(--wm-accent)_14%,transparent)] text-[var(--wm-accent)]">
+                      <Check className="size-7" strokeWidth={1.6} aria-hidden="true" />
+                    </span>
 
-                      <div className="flex flex-col gap-2">
-                        <h3 className="text-xl leading-tight font-extrabold sm:text-2xl">
-                          {copy.sentTitle}
-                        </h3>
-                        <p className="max-w-xl text-sm leading-relaxed text-[var(--wm-muted)] sm:text-base">
-                          {copy.sentText}
-                        </p>
-                      </div>
+                    <h3 className="font-display mt-5 text-[clamp(1.7rem,3.4vw,2.5rem)] leading-tight font-semibold">
+                      {copy.sentTitle}
+                    </h3>
+                    <p className="mt-3 max-w-lg text-[0.98rem] leading-relaxed text-[var(--wm-muted)]">
+                      {copy.sentText}
+                    </p>
+
+                    <div className="mt-7 rounded-[1.4rem] border border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] p-4 sm:p-5">
+                      <SummaryRow label={copy.sentScenarioLabel} value={option.label} />
+                      <SummaryRow label={copy.sentNameLabel} value={form.name.trim()} />
+                      <SummaryRow
+                        label={copy.sentPhoneLabel}
+                        value={phone ? `${phone.label}: ${phone.number}` : ""}
+                      />
+                      <SummaryRow label={copy.sentDateLabel} value={formatDateRu(form.date)} />
+                      <SummaryRow label={copy.sentPortionsLabel} value={form.portions.trim()} />
+                      <SummaryRow label={copy.sentMessageLabel} value={form.message.trim()} />
                     </div>
 
-                    <div className="grid gap-6 lg:grid-cols-2">
-                      <div className="flex flex-col">
-                        <span className="text-[0.62rem] font-semibold tracking-[0.26em] text-[var(--wm-muted)] uppercase">
-                          {copy.sentScenarioLabel}
-                        </span>
-                        <div className="mt-2 flex flex-col">
-                          <SummaryRow label={copy.sentScenarioLabel} value={option.label} />
-                          <SummaryRow
-                            label={copy.sentDateLabel}
-                            value={form.date ? formatDateRu(form.date) : ""}
-                          />
-                          <SummaryRow label={copy.sentNameLabel} value={form.name.trim()} />
-                          <SummaryRow label={copy.sentPhoneLabel} value={form.phone} />
-                          <SummaryRow label={copy.sentGuestsLabel} value={form.guests} />
-                          <SummaryRow label={copy.sentMessageLabel} value={form.message.trim()} />
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-3">
-                        <span className="text-[0.62rem] font-semibold tracking-[0.26em] text-[var(--wm-muted)] uppercase">
-                          {copy.sentChecklistLabel}
-                        </span>
-                        <ul className="flex flex-col gap-2.5">
-                          {option.checklist.map((item) => (
-                            <li
-                              key={item}
-                              className="flex items-start gap-3 text-sm leading-snug text-[var(--wm-ink)]"
-                            >
-                              <span
-                                aria-hidden="true"
-                                className="mt-[0.45rem] size-1.5 shrink-0 rotate-45 bg-[var(--wm-accent)]"
-                              />
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                        <p className="mt-1 text-xs leading-relaxed text-[var(--wm-muted)] italic">
-                          {copy.sentNote}
-                        </p>
-                      </div>
+                    {/* Что уточним по телефону — список живёт в сценарии заявки. */}
+                    <div className="mt-6 flex flex-col gap-3">
+                      <span className="text-[0.62rem] tracking-[0.22em] text-[var(--wm-muted)] uppercase">
+                        {copy.sentChecklistLabel}
+                      </span>
+                      <ul className="flex flex-col gap-2">
+                        {option.checklist.map((point) => (
+                          <li
+                            key={point}
+                            className="flex items-start gap-2.5 text-sm leading-snug text-[var(--wm-ink)]"
+                          >
+                            <Check
+                              className="mt-0.5 size-4 shrink-0 text-[var(--wm-accent)]"
+                              strokeWidth={1.8}
+                              aria-hidden="true"
+                            />
+                            {point}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3 border-t border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] pt-5">
+                    <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
                       <MagneticButton
-                        size="lg"
-                        href={toPhoneHref(phone.number)}
-                        iconLeft={<PhoneCall className="size-4" aria-hidden="true" />}
-                        ariaLabel={`${copy.sentCallLabel}: ${phone.display}`}
+                        href={phone ? toPhoneHref(phone.number) : undefined}
+                        strength={16}
+                        iconLeft={
+                          <PhoneCall className="size-4" strokeWidth={1.9} aria-hidden="true" />
+                        }
                       >
-                        {copy.sentCallLabel}: {phone.display}
+                        {copy.sentCallLabel}
                       </MagneticButton>
-                      <MagneticButton variant="glass" onClick={reset}>
+
+                      <MagneticButton
+                        variant="outline"
+                        strength={14}
+                        onClick={reset}
+                        iconLeft={<Send className="size-4" strokeWidth={1.9} aria-hidden="true" />}
+                      >
                         {copy.sentAgainLabel}
                       </MagneticButton>
-                      <MagneticButton variant="outline" onClick={handleClose}>
-                        {copy.sentCloseLabel}
-                      </MagneticButton>
                     </div>
-                  </motion.div>
 
+                    <p className="mt-5 text-xs leading-relaxed text-[var(--wm-muted)]">
+                      {copy.sentNote}
+                    </p>
+                  </motion.div>
                 ) : (
                   <motion.form
-                    key="booking-form"
+                    key="order-form"
                     noValidate
                     onSubmit={handleSubmit}
-                    initial={{ opacity: 0, y: reducedMotion ? 0 : 22 }}
+                    initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: reducedMotion ? 0.2 : 0.5, ease: EASE_OUT_EXPO }}
+                    exit={{ opacity: 0, y: 18 }}
+                    transition={{ duration: reducedMotion ? 0.2 : 0.44, ease: EASE_OUT_EXPO }}
                     className="flex flex-col gap-6 p-5 sm:p-7"
                   >
-                    <div className="flex flex-col gap-3">
-                      <span className="text-[0.62rem] font-semibold tracking-[0.26em] text-[var(--wm-muted)] uppercase">
+                    {/* Сценарий: переключает обязательность даты и объёма. Роль
+                        группы вкладок и её подпись MorphTabs берёт на себя,
+                        поэтому здесь только визуальная пропись без <label>. */}
+                    <div className="flex flex-col gap-2">
+                      <span className="text-[0.64rem] font-semibold tracking-[0.24em] text-[var(--wm-muted)] uppercase">
                         {copy.scenariosLabel}
                       </span>
-                      <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1">
-                        <MorphTabs
-                          tabs={tabs}
-                          active={scenario}
-                          onChange={handleScenarioChange}
-                          layoutId="booking-scenario-pill"
-                          size="sm"
-                          ariaLabel={copy.scenariosLabel}
-                          className="w-max"
-                        />
-                      </div>
-                      <p className="max-w-2xl text-xs leading-relaxed text-[var(--wm-muted)]">
-                        {copy.description}
-                      </p>
+                      <MorphTabs
+                        ariaLabel={copy.scenariosLabel}
+                        tabs={tabs}
+                        active={scenario}
+                        onChange={handleScenarioChange}
+                        layoutId="order-scenario-pill"
+                        className="flex-wrap"
+                      />
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid gap-5 sm:grid-cols-2">
                       <div className="flex flex-col gap-2">
-                        <FieldLabel htmlFor="booking-name">{copy.nameLabel}</FieldLabel>
+                        <FieldLabel htmlFor="order-name">{copy.nameLabel}</FieldLabel>
                         <input
-                          id="booking-name"
+                          id="order-name"
                           ref={nameRef}
                           name="name"
+                          type="text"
                           autoComplete="name"
-                          required
+                          placeholder={copy.namePlaceholder}
                           value={form.name}
                           onChange={update("name")}
-                          placeholder={copy.namePlaceholder}
                           aria-invalid={errors.name ? true : undefined}
-                          aria-describedby={errors.name ? "booking-name-error" : undefined}
+                          aria-describedby={errors.name ? "order-name-error" : undefined}
                           className={fieldClass(Boolean(errors.name))}
                         />
-                        <FieldError id="booking-name-error" text={errors.name} />
+                        <FieldError id="order-name-error" text={errors.name} />
                       </div>
 
                       <div className="flex flex-col gap-2">
-                        <FieldLabel htmlFor="booking-phone">{copy.phoneLabel}</FieldLabel>
+                        <FieldLabel htmlFor="order-phone">{copy.phoneLabel}</FieldLabel>
                         <input
-                          id="booking-phone"
+                          id="order-phone"
                           name="phone"
                           type="tel"
                           inputMode="tel"
                           autoComplete="tel"
-                          required
+                          placeholder={BAKERY.phones[0].number}
                           value={form.phone}
                           onChange={update("phone")}
-                          placeholder="+375 (__) ___-__-__"
                           aria-invalid={errors.phone ? true : undefined}
-                          aria-describedby={errors.phone ? "booking-phone-error" : undefined}
-                          className={cn(fieldClass(Boolean(errors.phone)), "num")}
+                          aria-describedby={
+                            errors.phone ? "order-phone-error" : "order-phone-hint"
+                          }
+                          className={fieldClass(Boolean(errors.phone))}
                         />
-                        <FieldError id="booking-phone-error" text={errors.phone} />
+                        {phone && !errors.phone ? (
+                          <span
+                            id="order-phone-hint"
+                            className="text-xs leading-snug text-[var(--wm-muted)]"
+                          >
+                            {phone.label}: {phone.hint}
+                          </span>
+                        ) : (
+                          <FieldError id="order-phone-error" text={errors.phone} />
+                        )}
                       </div>
 
                       <div className="flex flex-col gap-2">
                         <FieldLabel
-                          htmlFor="booking-date"
-                          hint={
-                            DATE_REQUIRED.includes(scenario) ? undefined : copy.dateOptionalLabel
-                          }
+                          htmlFor="order-date"
+                          hint={option.dateRequired ? copy.errorDate : copy.dateOptionalLabel}
                         >
                           {copy.dateLabel}
                         </FieldLabel>
                         <input
-                          id="booking-date"
+                          id="order-date"
                           name="date"
                           type="date"
+                          /* min появляется только после сверки с клиентом (см. useTodayIso),
+                             поэтому до гидрации атрибута нет и HTML с обоими концами сходится. */
                           min={minDate || undefined}
                           value={form.date}
                           onChange={update("date")}
-                          required={DATE_REQUIRED.includes(scenario)}
                           aria-invalid={errors.date ? true : undefined}
-                          aria-describedby={errors.date ? "booking-date-error" : undefined}
-                          className={cn(fieldClass(Boolean(errors.date)), "num [color-scheme:dark]")}
+                          aria-describedby={errors.date ? "order-date-error" : undefined}
+                          className={fieldClass(Boolean(errors.date))}
                         />
-                        <FieldError id="booking-date-error" text={errors.date} />
+                        <FieldError id="order-date-error" text={errors.date} />
                       </div>
 
                       <div className="flex flex-col gap-2">
-                        <FieldLabel htmlFor="booking-guests" hint={copy.guestsHint}>
-                          {copy.guestsLabel}
+                        <FieldLabel
+                          htmlFor="order-portions"
+                          hint={
+                            option.portionsRequired ? copy.errorPortions : option.portionsHint
+                          }
+                        >
+                          {option.portionsLabel}
                         </FieldLabel>
                         <input
-                          id="booking-guests"
-                          name="guests"
-                          inputMode="numeric"
-                          value={form.guests}
-                          onChange={update("guests")}
-                          placeholder={copy.guestsPlaceholder}
-                          aria-invalid={errors.guests ? true : undefined}
-                          aria-describedby={errors.guests ? "booking-guests-error" : undefined}
-                          className={cn(fieldClass(Boolean(errors.guests)), "num")}
+                          id="order-portions"
+                          name="portions"
+                          type="text"
+                          inputMode="text"
+                          placeholder={option.portionsHint}
+                          value={form.portions}
+                          onChange={update("portions")}
+                          aria-invalid={errors.portions ? true : undefined}
+                          aria-describedby={
+                            errors.portions ? "order-portions-error" : undefined
+                          }
+                          className={fieldClass(Boolean(errors.portions))}
                         />
-                        <FieldError id="booking-guests-error" text={errors.guests} />
+                        <FieldError id="order-portions-error" text={errors.portions} />
                       </div>
                     </div>
 
                     <div className="flex flex-col gap-2">
-                      <FieldLabel htmlFor="booking-message">{copy.messageLabel}</FieldLabel>
+                      <FieldLabel htmlFor="order-message" hint={option.hint}>
+                        {copy.messageLabel}
+                      </FieldLabel>
                       <textarea
-                        id="booking-message"
+                        id="order-message"
                         name="message"
-                        rows={3}
-                        maxLength={400}
+                        rows={4}
+                        placeholder={option.placeholder}
                         value={form.message}
                         onChange={update("message")}
-                        placeholder={option.placeholder}
                         className={cn(fieldClass(false), "resize-none leading-relaxed")}
                       />
                     </div>
 
-                    <div className="flex flex-col gap-4 border-t border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] pt-5">
-                      <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex flex-col gap-4 border-t border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex max-w-md flex-col gap-1.5">
+                        <p className="text-xs leading-relaxed text-[var(--wm-muted)]">
+                          {copy.submitNote}
+                        </p>
+                        <p className="text-xs leading-relaxed text-[var(--wm-muted)]">
+                          {copy.windowLabel}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-col items-stretch gap-2 sm:items-end">
                         <MagneticButton
                           type="submit"
-                          size="lg"
-                          iconLeft={<Send className="size-4" aria-hidden="true" />}
+                          strength={16}
+                          iconLeft={
+                            <Send className="size-4" strokeWidth={1.9} aria-hidden="true" />
+                          }
+                          className="w-full sm:w-auto"
                         >
                           {option.submitLabel}
                         </MagneticButton>
-                        <span className="flex flex-wrap items-center gap-2 text-sm text-[var(--wm-muted)]">
-                          {copy.callInsteadLabel}
+
+                        {phone ? (
                           <a
                             href={toPhoneHref(phone.number)}
-                            className="num font-semibold text-[var(--wm-ink)] underline-offset-4 transition-colors hover:text-[var(--wm-accent)] hover:underline"
+                            className="text-xs text-[var(--wm-muted)] underline decoration-[color-mix(in_oklab,var(--wm-accent)_55%,transparent)] underline-offset-4 transition-colors hover:text-[var(--wm-accent)]"
                           >
-                            {phone.display}
+                            {copy.callInsteadLabel}: {phone.number}
                           </a>
-                        </span>
+                        ) : null}
                       </div>
-                      <p className="flex flex-wrap items-center gap-2 text-xs leading-relaxed text-[var(--wm-muted)]">
-                        <Icon name="clock" className="size-3.5 shrink-0 text-[var(--wm-accent)]" />
-                        {copy.windowLabel}
-                      </p>
                     </div>
-
-
                   </motion.form>
                 )}
               </AnimatePresence>
@@ -698,3 +710,6 @@ function BookingModal({
     </AnimatePresence>
   );
 }
+
+
+

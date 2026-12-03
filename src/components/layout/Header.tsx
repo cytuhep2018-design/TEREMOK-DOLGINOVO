@@ -1,25 +1,30 @@
 "use client";
 
+/**
+ * ══════════════════════════════════════════════════════════════════════════
+ * ШАПКА — фиксированная навигация одностраничника пекарни
+ * ══════════════════════════════════════════════════════════════════════════
+ * Прозрачная над первым экраном, тёплое стекло — как только страница
+ * сдвинулась с места. Пункты меню катят к экранам через Lenis, активный
+ * экран подсвечивается пилюлей с общим layoutId, а справа живут телефон и
+ * кнопка заявки, которая открывает модалку в нужном сценарии.
+ * ══════════════════════════════════════════════════════════════════════════
+ */
+
 import { useState } from "react";
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
-import { Menu, PhoneCall } from "lucide-react";
-import { BrandMark } from "@/components/ui/BrandMark";
+import { CalendarClock, Menu, PhoneCall } from "lucide-react";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { MagneticButton } from "@/components/motion/MagneticButton";
 import { useScrollTo } from "@/components/motion/LenisProvider";
-import { useWorld } from "@/components/motion/WorldThemeProvider";
-import { useBooking } from "@/components/sections/BookingModal";
+import { useOrder } from "@/components/sections/OrderModal";
+import { BrandMark } from "@/components/ui/BrandMark";
+import { BAKERY, NAV_SECTIONS, SPY_SECTION_IDS } from "@/data/teremok";
 import { useActiveSection } from "@/lib/hooks/useActiveSection";
-import { COMPLEX, NAV_SECTIONS, SECTION_IDS, SPY_SECTION_IDS } from "@/data/teremok";
 import { cn, pickPhone, toPhoneHref } from "@/lib/utils";
-import type { DirectionId } from "@/types/teremok";
 
-const MAIN_PHONE = pickPhone(COMPLEX.phones, "main");
+const MAIN_PHONE = pickPhone(BAKERY.phones, "main");
 
-/**
- * Фиксированная шапка: прозрачная на первом экране, стекло — после прокрутки.
- * Наведение на пункт мира подсвечивает его палитру, клик катит к «Мирам».
- */
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -28,20 +33,17 @@ export function Header() {
   useMotionValueEvent(scrollY, "change", (value) => setScrolled(value > 28));
 
   const { scrollToId, scrollToTop } = useScrollTo();
-  const { activeWorld, setActiveWorld } = useWorld();
   const activeSection = useActiveSection(SPY_SECTION_IDS);
-  const { open: openBooking } = useBooking();
-
-  const openWorld = (id: DirectionId) => {
-    setActiveWorld(id);
-    scrollToId(SECTION_IDS.worlds);
-    setMenuOpen(false);
-  };
+  const { open: openOrder } = useOrder();
 
   const goAnchor = (anchor: string) => {
     if (!anchor) return;
-    setActiveWorld(null);
     scrollToId(anchor);
+    setMenuOpen(false);
+  };
+
+  const goTop = () => {
+    scrollToTop();
     setMenuOpen(false);
   };
 
@@ -61,34 +63,23 @@ export function Header() {
         <div className="mx-auto flex h-[var(--header-height)] w-full max-w-[1480px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-10">
           <button
             type="button"
-            onClick={scrollToTop}
-            aria-label="ТЕРЕМОК — в начало страницы"
+            onClick={goTop}
+            aria-label={`${BAKERY.name} — в начало страницы`}
             className="flex items-center"
           >
-            <BrandMark subtitle="Долгиново · Советская, 2А" />
+            <BrandMark subtitle={BAKERY.shortAddress} />
           </button>
 
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Разделы сайта">
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Разделы пекарни">
             {NAV_SECTIONS.map((section) => {
-              const isActive =
-                section.kind === "world"
-                  ? activeWorld === section.world
-                  : activeSection === section.anchor;
+              const isActive = activeSection === section.anchor;
 
               return (
                 <button
-                  key={`${section.kind}-${section.world ?? section.anchor}`}
+                  key={section.anchor}
                   type="button"
-                  onClick={() =>
-                    section.kind === "world" && section.world
-                      ? openWorld(section.world)
-                      : goAnchor(section.anchor ?? "")
-                  }
-                  onMouseEnter={
-                    section.kind === "world" && section.world
-                      ? () => setActiveWorld(section.world as DirectionId)
-                      : () => setActiveWorld(null)
-                  }
+                  onClick={() => goAnchor(section.anchor)}
+                  aria-current={isActive ? "true" : undefined}
                   className={cn(
                     "relative rounded-full px-3.5 py-2 text-sm transition-colors duration-300",
                     isActive
@@ -120,12 +111,13 @@ export function Header() {
             </a>
 
             <MagneticButton
-              onClick={() => openBooking("complex")}
+              onClick={() => openOrder()}
               size="sm"
               className="hidden sm:inline-flex"
-              ariaLabel="Открыть форму заявки в комплекс Теремок"
+              ariaLabel="Открыть форму заявки в пекарню"
+              iconLeft={<CalendarClock className="size-4" aria-hidden="true" />}
             >
-              Забронировать
+              {BAKERY.ctaLabel}
             </MagneticButton>
 
             <button
@@ -141,12 +133,7 @@ export function Header() {
         </div>
       </motion.header>
 
-      <MobileNav
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        onSelectWorld={openWorld}
-        onSelectAnchor={goAnchor}
-      />
+      <MobileNav open={menuOpen} onClose={() => setMenuOpen(false)} onSelectAnchor={goAnchor} />
     </>
   );
 }

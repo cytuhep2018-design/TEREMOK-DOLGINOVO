@@ -46,14 +46,9 @@ const nextConfig: NextConfig = {
     // GET /_next/image?url=%2Fimages%2F… — фото идут напрямую как статика,
     // поэтому на клиенте не нужен ни sharp, ни доступ к кэшу оптимизатора.
     unoptimized: true,
-    // Фото направлений частично берутся из Unsplash CDN (см. src/data/teremok.ts).
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-        pathname: "/**",
-      },
-    ],
+    // Внешних картинок на сайте нет: все кадры пекарни лежат в public/images/
+    // (bakery/ и CENTR/), поэтому remotePatterns не нужен — любая чужая ссылка
+    // на CDN здесь считается ошибкой данных, а не MissingLayout / 404 в проде.
     formats: ["image/avif", "image/webp"],
   },
   turbopack: {

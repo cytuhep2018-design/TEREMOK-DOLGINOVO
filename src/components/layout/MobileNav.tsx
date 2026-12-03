@@ -6,15 +6,17 @@ import { ArrowUpRight, X } from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { PhoneLink } from "@/components/ui/PhoneLink";
 import { StatusNowOpen } from "@/components/ui/StatusNowOpen";
+import { MagneticButton } from "@/components/motion/MagneticButton";
+import { useOrder } from "@/components/sections/OrderModal";
 import { useLockBodyScroll } from "@/lib/hooks/useLockBodyScroll";
-import { COMPLEX, NAV_SECTIONS } from "@/data/teremok";
+import { BAKERY, NAV_SECTIONS } from "@/data/teremok";
 import { cn } from "@/lib/utils";
-import type { DirectionId, NavItem } from "@/types/teremok";
+import type { NavItem } from "@/types/teremok";
 
 interface MobileNavProps {
   open: boolean;
   onClose: () => void;
-  onSelectWorld: (id: DirectionId) => void;
+  /** Прокрутка к экрану одностраничника через Lenis. */
   onSelectAnchor: (anchor: string) => void;
   items?: NavItem[];
 }
@@ -31,14 +33,14 @@ const item: Variants = {
   exit: { opacity: 0, y: 18, transition: { duration: 0.25 } },
 };
 
-/** Полноэкранное меню: ссылки по мирам, контакты и статус работы. */
+/** Полноэкранное меню: экраны пекарни, телефоны, статус работы и кнопка заявки. */
 export function MobileNav({
   open,
   onClose,
-  onSelectWorld,
   onSelectAnchor,
   items = NAV_SECTIONS,
 }: MobileNavProps) {
+  const { open: openOrder } = useOrder();
   const reducedMotion = useReducedMotion();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const firstLinkRef = useRef<HTMLButtonElement | null>(null);
@@ -72,7 +74,7 @@ export function MobileNav({
           transition={{ duration: 0.3 }}
           role="dialog"
           aria-modal="true"
-          aria-label="Меню комплекса ТЕРЕМОК"
+          aria-label={`Меню ${BAKERY.name} — пекарня и кондитерская`}
         >
           <button
             type="button"
@@ -106,15 +108,11 @@ export function MobileNav({
             <nav className="flex flex-col gap-1 py-10">
               {items.map((section, index) => (
                 <motion.button
-                  key={`${section.kind}-${section.world ?? section.anchor ?? index}`}
+                  key={section.anchor}
                   variants={item}
                   ref={index === 0 ? firstLinkRef : undefined}
                   type="button"
-                  onClick={() =>
-                    section.kind === "world" && section.world
-                      ? onSelectWorld(section.world)
-                      : onSelectAnchor(section.anchor ?? "")
-                  }
+                  onClick={() => onSelectAnchor(section.anchor)}
                   className={cn(
                     "group flex items-center justify-between gap-4 border-b border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] py-4 text-left",
                     "text-[var(--wm-ink)] transition-colors hover:text-[var(--wm-accent)]",
@@ -138,13 +136,27 @@ export function MobileNav({
 
             <div className="flex flex-col gap-4 pb-2">
               <StatusNowOpen size="sm" showClock />
+
+              <MagneticButton
+                fullWidth
+                size="sm"
+                onClick={() => {
+                  openOrder();
+                  onClose();
+                }}
+                ariaLabel="Открыть форму заявки в пекарню"
+              >
+                {BAKERY.ctaLabel}
+              </MagneticButton>
+
               <div className="flex flex-col gap-1">
-                {COMPLEX.phones.slice(0, 2).map((phone) => (
+                {BAKERY.phones.map((phone) => (
                   <PhoneLink key={phone.id} channel={phone} variant="compact" />
                 ))}
               </div>
+
               <p className="text-sm leading-relaxed text-[var(--wm-muted)]">
-                {COMPLEX.shortAddress} · {COMPLEX.geo.plusCode}
+                {BAKERY.actualAddress} · {BAKERY.geo.plusCode}
               </p>
             </div>
           </motion.div>

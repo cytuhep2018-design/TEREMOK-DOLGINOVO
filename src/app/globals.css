@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 /*
- * Дизайн-система «ТЕРЕМКА».
- * Слой 1 — токены (@theme): шрифты, ночная база, золото, easing, анимации.
- * Слой 2 — палитры пяти «миров» как CSS-переменные --wm-* (скоупы [data-world=…]).
- * Слой 3 — базовые стили, утилиты и keyframes (ниже, после палитр).
+ * Дизайн-система пекарни и кондитерской «ТЕРЕМОК».
+ * Слой 1 — токены (@theme): шрифты, тёмная база пекарни, золото, easing, анимации.
+ * Слой 2 — одна бренд-палитра --wm-* в :root (+ @property, чтобы цвет умел перетекать).
+ * Слой 3 — базовые стили, утилиты и keyframes (ниже, после палитры).
  */
 
 /* ─────────────────────────── 1. Токены ─────────────────────────── */
@@ -13,22 +13,22 @@
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-cormorant), "Times New Roman", Georgia, serif;
 
-  /* Ночь комплекса: тёплый графит вместо чисто чёрного */
-  --color-night-950: #07060a;
-  --color-night-900: #0c0906;
-  --color-night-850: #100f16;
-  --color-night-800: #16131c;
-  --color-night-700: #1e1a26;
-  --color-night-600: #2a2434;
+  /* Тёмная база пекарни: жареное зерно и шоколад вместо чисто чёрного */
+  --color-night-950: #120b07;
+  --color-night-900: #1c120c;
+  --color-night-850: #221610;
+  --color-night-800: #2a1b13;
+  --color-night-700: #352317;
+  --color-night-600: #452e1e;
 
-  /* Кремово-золотая марка */
-  --color-cream-50: #fdf9f1;
-  --color-cream-100: #f6ecd9;
-  --color-cream-200: #ecdcbe;
-  --color-cream-400: #c9b596;
-  --color-gold-300: #f2d18f;
-  --color-gold-400: #e8b45c;
-  --color-gold-500: #cf9640;
+  /* Бренд «ТЕРЕМОК»: пшеничное золото, сливочный крем, карамельная корка */
+  --color-cream-50: #fff9ec;
+  --color-cream-100: #fff4e0;
+  --color-cream-200: #f2e2c4;
+  --color-cream-400: #c6a98a;
+  --color-gold-300: #f2c879;
+  --color-gold-400: #e0a64a;
+  --color-gold-500: #b4762c;
   --color-graphite-400: #8b95a3;
 
   /* Семантика ошибок форм: тёплый коралл, читаемый на любой палитре мира */
@@ -50,63 +50,67 @@
   --animate-spin-slow: spin-slow 34s linear infinite;
 }
 
-/* ─────────────────── 2. Палитры пяти миров (--wm-*) ─────────────────── */
-/* @property нужен, чтобы палитра мира умела плавно перетекать. */
+/* ─────────────── 2. Палитра бренда «ТЕРЕМОК» (--wm-*) ─────────────── */
+/* @property нужен, чтобы цвет умел плавно перетекать между состояниями. */
 @property --wm-accent {
   syntax: "<color>";
   inherits: true;
-  initial-value: #e8b45c;
+  initial-value: #e0a64a;
 }
 @property --wm-accent-soft {
   syntax: "<color>";
   inherits: true;
-  initial-value: rgba(232, 180, 92, 0.16);
+  initial-value: rgba(224, 166, 74, 0.16);
 }
 @property --wm-accent-2 {
   syntax: "<color>";
   inherits: true;
-  initial-value: #f2d18f;
+  initial-value: #f2c879;
 }
 @property --wm-bg {
   syntax: "<color>";
   inherits: true;
-  initial-value: #0c0906;
+  initial-value: #1c120c;
 }
 @property --wm-surface {
   syntax: "<color>";
   inherits: true;
-  initial-value: #16131c;
+  initial-value: #241811;
 }
 @property --wm-ink {
   syntax: "<color>";
   inherits: true;
-  initial-value: #f6ecd9;
+  initial-value: #fff4e0;
 }
 @property --wm-muted {
   syntax: "<color>";
   inherits: true;
-  initial-value: #c9b596;
+  initial-value: #c6a98a;
 }
 @property --wm-glow {
   syntax: "<color>";
   inherits: true;
-  initial-value: rgba(232, 180, 92, 0.45);
+  initial-value: rgba(224, 166, 74, 0.45);
 }
 
-/* Палитра по умолчанию — бренд «ТЕРЕМОК»: золото на ночном графите. */
+/*
+ * Палитра сайта — одна на весь «ТЕРЕМОК»: пшеничное золото на тёплом
+ * креме и фоне из жареного зерна. Прежних пяти палитр «миров» больше нет:
+ * сайт рассказывает только о пекарне и кондитерской.
+ */
 :root {
-  --wm-accent: #e8b45c;
-  --wm-accent-soft: rgba(232, 180, 92, 0.16);
-  --wm-accent-2: #f2d18f;
-  --wm-bg: #0c0906;
-  --wm-surface: #16131c;
-  --wm-ink: #f6ecd9;
-  --wm-muted: #c9b596;
-  --wm-glow: rgba(232, 180, 92, 0.45);
+  --wm-accent: #e0a64a;
+  --wm-accent-soft: rgba(224, 166, 74, 0.16);
+  --wm-accent-2: #f2c879;
+  --wm-bg: #1c120c;
+  --wm-surface: #241811;
+  --wm-ink: #fff4e0;
+  --wm-muted: #c6a98a;
+  --wm-glow: rgba(224, 166, 74, 0.45);
   --header-height: 4.5rem;
 }
 
-/* Морфинг палитры: достаточно сменить data-world на <html>. */
+/* Плавное перетекание акцентов нужно hover-состояниям карточек и модалке заявки. */
 html {
   transition:
     --wm-accent 720ms var(--ease-out-expo),
@@ -119,65 +123,10 @@ html {
     --wm-glow 720ms var(--ease-out-expo);
 }
 
-/* Мир 01 — пекарня: кремово-золотистая, тёплая. */
-[data-world="bakery"] {
-  --wm-accent: #f2b441;
-  --wm-accent-soft: rgba(242, 180, 65, 0.16);
-  --wm-accent-2: #ffd9a0;
-  --wm-bg: #17100a;
-  --wm-surface: #241a10;
-  --wm-ink: #fff6e6;
-  --wm-muted: #c7ae8c;
-  --wm-glow: rgba(242, 180, 65, 0.45);
-}
-
-/* Мир 02 — бар-клуб: глубокий графит, янтарь, неон. */
-[data-world="bar"] {
-  --wm-accent: #ffb020;
-  --wm-accent-soft: rgba(255, 176, 32, 0.14);
-  --wm-accent-2: #ff4d8d;
-  --wm-bg: #0c0a12;
-  --wm-surface: #171226;
-  --wm-ink: #f5effa;
-  --wm-muted: #a99bbe;
-  --wm-glow: rgba(255, 77, 141, 0.45);
-}
-
-/* Мир 03 — продуктовый: сочная свежесть продуктов. */
-[data-world="grocery"] {
-  --wm-accent: #7fc355;
-  --wm-accent-soft: rgba(127, 195, 85, 0.14);
-  --wm-accent-2: #ff7a3d;
-  --wm-bg: #0a120d;
-  --wm-surface: #132018;
-  --wm-ink: #eefbea;
-  --wm-muted: #9fbfa2;
-  --wm-glow: rgba(127, 195, 85, 0.4);
-}
-
-/* Мир 04 — стройтовары: сталь и тёплый оранжевый. */
-[data-world="hardware"] {
-  --wm-accent: #ff7a29;
-  --wm-accent-soft: rgba(255, 122, 41, 0.14);
-  --wm-accent-2: #9fb3c8;
-  --wm-bg: #0e1114;
-  --wm-surface: #1a1f24;
-  --wm-ink: #f1f5f8;
-  --wm-muted: #9baab8;
-  --wm-glow: rgba(255, 122, 41, 0.42);
-}
-
-/* Мир 05 — банкетный зал: шампань и золото. */
-[data-world="banquet"] {
-  --wm-accent: #e8c87a;
-  --wm-accent-soft: rgba(232, 200, 122, 0.14);
-  --wm-accent-2: #f3e2c7;
-  --wm-bg: #12100c;
-  --wm-surface: #1e1a14;
-  --wm-ink: #fcf7ec;
-  --wm-muted: #c4b79d;
-  --wm-glow: rgba(232, 200, 122, 0.4);
-}
+/*
+ * Палитр «по мирам» больше нет: вместо [data-world=…] скоупов сайт живёт
+ * на одной бренд-палитре из :root, а акцент меняет только свет карточек.
+ */
 
 /* ─────────────────────────── 3. База ─────────────────────────── */
 @layer base {
@@ -217,7 +166,7 @@ html {
 
   ::selection {
     background: var(--wm-accent);
-    color: #0c0906;
+    color: #1c120c;
   }
 
   :focus-visible {

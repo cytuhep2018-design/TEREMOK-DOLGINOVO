@@ -1,5 +1,20 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Что это
+
+Имиджевый сайт-визитка ремесленной пекарни и кондитерской «ТЕРЕМОК» в агрогородке
+Долгиново (Вилейский район, Минская область). Никакой коммерции: ни цен, ни корзины,
+ни каталога — только образ утренней пекарни, ассортимент, график работы, координаты и
+заявка на торты, караваи и партии выпечки.
+
+Порядок экранов: витрина (`Hero`) → ремесло (`Craft`) → ассортимент (`Assortment`) →
+утро пекарни (`MorningTimeline`) → кадры (`Gallery`) → как добраться (`Location`) →
+контакты (`Footer`).
+
+Весь контент, телефоны, часы и тексты формы заявки лежат в `src/data/teremok.ts`,
+архитектура и правила — в [ARCHITECTURE.md](ARCHITECTURE.md). Фотографии только
+локальные: `public/images/bakery/` (пекарня) и `public/images/CENTR/` (фасад).
+
 ## Getting Started
 
 First, run the development server:

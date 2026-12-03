@@ -1,8 +1,10 @@
 /**
- * Разметка schema.org для поисковиков: карточка LocalBusiness строится
- * исключительно из COMPLEX — никаких отдельных «рекламных» данных.
+ * Разметка schema.org для поисковиков: карточка Bakery строится
+ * исключительно из BAKERY и CATEGORIES — никаких отдельных «рекламных»
+ * данных, чтобы на странице и в разметке не разъезжались адрес, телефоны
+ * и график.
  */
-import { COMPLEX, MARQUEE_WORDS } from "@/data/teremok";
+import { BAKERY, CATEGORIES, MARQUEE_WORDS } from "@/data/teremok";
 import { absoluteUrl } from "@/lib/base-path";
 import { toIsoTime } from "@/lib/utils";
 import type { ScheduleEntry } from "@/types/teremok";
@@ -45,16 +47,16 @@ function openingHours(entries: ScheduleEntry[]) {
 export function localBusinessJsonLd(): string {
   return JSON.stringify({
     "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    "@id": `${COMPLEX.siteUrl}/#complex`,
-    name: `Комплекс «${COMPLEX.name}»`,
-    legalName: COMPLEX.legalName,
-    slogan: COMPLEX.tagline,
-    description: COMPLEX.description,
-    url: COMPLEX.siteUrl,
+    "@type": "Bakery",
+    "@id": `${BAKERY.siteUrl}/#bakery`,
+    name: `Пекарня и кондитерская «${BAKERY.name}»`,
+    legalName: BAKERY.legalName,
+    slogan: BAKERY.tagline,
+    description: BAKERY.description,
+    url: BAKERY.siteUrl,
     // Изображения отдаём абсолютными URL текущего деплоя: относительный путь
     // «/TEREMOK-DOLGINOVO/images/…» поисковик понял бы как путь в корне домена.
-    image: COMPLEX.facade.map((photo) => absoluteUrl(photo.src)),
+    image: [BAKERY.hero, ...BAKERY.facade].map((photo) => absoluteUrl(photo.src)),
     address: {
       "@type": "PostalAddress",
       streetAddress: "ул. Советская, 2А",
@@ -65,12 +67,21 @@ export function localBusinessJsonLd(): string {
     },
     geo: {
       "@type": "GeoCoordinates",
-      latitude: COMPLEX.geo.lat,
-      longitude: COMPLEX.geo.lng,
+      latitude: BAKERY.geo.lat,
+      longitude: BAKERY.geo.lng,
     },
-    telephone: COMPLEX.phones.map((phone) => phone.number),
-    openingHoursSpecification: openingHours(COMPLEX.schedule.entries),
-    hasMap: COMPLEX.routes.map((route) => route.href),
-    knowsAbout: MARQUEE_WORDS,
+    telephone: BAKERY.phones.map((phone) => phone.number),
+    openingHoursSpecification: openingHours(BAKERY.schedule.entries),
+    hasMap: BAKERY.routes.map((route) => route.href),
+    knowsAbout: [...MARQUEE_WORDS, ...CATEGORIES.map((category) => category.name)],
+    makesOffer: CATEGORIES.map((category) => ({
+      "@type": "Offer",
+      itemOffered: {
+        "@type": "Product",
+        name: category.name,
+        description: category.description,
+        image: absoluteUrl(category.image.src),
+      },
+    })),
   });
 }

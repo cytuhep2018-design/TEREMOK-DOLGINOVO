@@ -36,7 +36,7 @@ export const SITE_URL =
 
 /**
  * Локальный путь из public/ → путь с префиксом базового пути.
- * Ничего не трогает, если это внешний URL (Unsplash), data:/blob:-схема,
+ * Ничего не трогает, если это внешний URL (внешний CDN), data:/blob:-схема,
  * относительная ссылка или якорь, а также если префикс уже на месте.
  */
 export function withBasePath(path: string): string {
