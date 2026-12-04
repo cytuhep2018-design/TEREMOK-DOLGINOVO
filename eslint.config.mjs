@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Рабочая папка проверок: разовые скрипты и отчёты, они не часть приложения.
+    ".andromity/**",
   ]),
 ]);
 

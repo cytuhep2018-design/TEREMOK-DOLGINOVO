@@ -10,16 +10,18 @@
  * во весь экран: Lightbox продолжает миниатюру через общий layoutId,
  * а не открывается кросс-фейдом.
  *
- * Размеры миниатюр берутся из интринсик-размеров фотографий, поэтому сетка
- * не прыгает при загрузке (CLS), и next/image не требует заглушек. По этим же
- * пропорциям широкие кадры занимают две колонки, вертикальные — две строки.
+ * Высоту плитки задаёт класс aspect-*, а не её содержимое: ячейка занимает
+ * место, даже если <Image /> ещё грузится, поэтому мозаика не схлопывается в
+ * ноль и не остаётся невидимой. Сам класс выбирают настоящие пропорции снимка:
+ * широкие кадры стоят две колонки в рамке 4/3, квадратные — 1:1, вертикальные —
+ * 3/4. Кадры подаются порциями по PAGE_SIZE, Лайтбокс же листает всю подборку.
  * ══════════════════════════════════════════════════════════════════════════
  */
 
 import { useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { ExternalLink } from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import { MorphTabs, type MorphTabItem } from "@/components/motion/MorphTabs";
 import { Reveal } from "@/components/motion/Reveal";
 import { Lightbox } from "@/components/sections/Lightbox";
@@ -38,6 +40,9 @@ import type { GalleryFilterId, GalleryImage } from "@/types/teremok";
 
 const COPY = SECTION_COPY.gallery;
 
+/** Кадров на первом экране ленты: остальные добираются кнопкой. */
+const PAGE_SIZE = 24;
+
 /** Ссылка на карточку пекарни в Яндекс.Картах: там фото, отзывы и маршрут. */
 const YANDEX_ROUTE = BAKERY.routes.find((route) => route.provider === "yandex");
 
@@ -50,39 +55,49 @@ const FILTER_TABS: MorphTabItem<GalleryFilterId>[] = GALLERY_FILTERS.map((filter
 }));
 
 /**
- * Крупные ячейки bento: широкие кадры занимают две колонки, вертикальные —
- * две строки, кадры витрины и входа — всегда две колонки сразу. Решают
- * настоящие пропорции снимка из «данных», а не порядковый номер плитки:
- * лента идёт «торты → хлеб → сдоба → витрина», и сетка читается как альбом,
- * а не как таблица одинаковых превью.
+ * Рамка плитки: настоящие пропорции снимка из «данных» решают, какой аспект он
+ * получает и занимает ли две колонки. Пороги — ±30% от квадрата: 1280×960 (4:3)
+ * и 1280×853 (3:2) становятся широкими ячейками 4/3, 960×1280 (3:4) — рамкой
+ * 3/4, всё остальное — квадратом. Явный аспект обязателен: без него высота
+ * ячейки зависла бы от загруженной картинки и часть мозаики встала бы нулевой.
+ * Лента идёт «торты → хлеб → сдоба → витрина», поэтому сетка читается как
+ * альбом, а не как таблица одинаковых превью.
  */
-function spanFor(image: GalleryImage, index: number): string {
+function tileFrameFor(image: GalleryImage, index: number): string {
   /* Витрина и вход — широкие кадры улицы, им две колонки идут по пропорции. */
-  if (image.group === "hero") return "sm:col-span-2";
-  if (index === 0) return "sm:col-span-2 sm:row-span-2";
+  if (image.group === "hero") return "aspect-[4/3] sm:col-span-2";
+
+  /* Первый кадр подборки — главный, он всегда шире остальных. */
+  if (index === 0) return "aspect-[4/3] sm:col-span-2";
 
   const ratio = image.width / image.height;
 
-  if (ratio >= 1.3) return "sm:col-span-2";
-  if (ratio <= 1 / 1.3) return "sm:row-span-2";
-  return "";
+  if (ratio >= 1.3) return "aspect-[4/3] sm:col-span-2";
+  if (ratio <= 1 / 1.3) return "aspect-[3/4]";
+  return "aspect-square";
 }
 
 /** Экран галереи: фильтр, bento-сетка кадров и полноэкранный просмотр. */
 export function Gallery() {
   const [filter, setFilter] = useState<GalleryFilterId>("all");
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [shown, setShown] = useState(PAGE_SIZE);
 
   const photos: GalleryImage[] =
     filter === "all"
       ? GALLERY_IMAGES
       : GALLERY_IMAGES.filter((image) => image.group === filter);
 
-  /* Меняя фильтр, закрываем просмотр: кадр старой группы не должен остаться
-     открытым внутри новой подборки. */
+  /* На экране только начало подборки: лента остаётся быстрой и короткой. */
+  const tiles = photos.slice(0, shown);
+  const hidden = photos.length - tiles.length;
+
+  /* Меняя фильтр, закрываем просмотр и откатываем ленту в начало: кадр старой
+     группы не должен остаться открытым внутри новой подборки. */
   const changeFilter = (next: GalleryFilterId) => {
     setFilter(next);
     setActiveId(null);
+    setShown(PAGE_SIZE);
   };
 
   return (
@@ -124,7 +139,8 @@ export function Gallery() {
           />
         </Reveal>
 
-        <Reveal from="up" className="flex flex-col gap-6">
+        {/* Мозаика выше экрана: порог по доле видимости она бы не взяла. */}
+        <Reveal from="up" amount="some" className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center justify-between gap-6">
             <MorphTabs
               tabs={FILTER_TABS}
@@ -143,10 +159,10 @@ export function Gallery() {
           {/* Bento-сетка: крупные кадры пекарни, мелкие — деталь и фасад. */}
           <motion.div
             layout
-            className="grid grid-flow-row-dense auto-rows-[168px] grid-cols-2 gap-3 sm:auto-rows-[210px] sm:grid-cols-3 lg:auto-rows-[230px] lg:grid-cols-4"
+            className="grid grid-flow-row-dense grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
           >
             <AnimatePresence mode="popLayout" initial={false}>
-              {photos.map((image, index) => (
+              {tiles.map((image, index) => (
                 <motion.button
                   key={image.id}
                   layout
@@ -163,7 +179,7 @@ export function Gallery() {
                   }}
                   className={cn(
                     "group relative overflow-hidden rounded-[1.3rem]",
-                    spanFor(image, index),
+                    tileFrameFor(image, index),
                   )}
                 >
                   <motion.span
@@ -171,14 +187,15 @@ export function Gallery() {
                     className="pointer-events-none absolute inset-0 z-10 rounded-[1.3rem] ring-1 ring-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)]"
                   />
 
+                  {/* Ячейка уже получила размер от aspect-*, поэтому картинка
+                      заполняет её через fill и не ждёт собственных размеров. */}
                   <Image
                     src={image.src}
                     alt={image.alt}
-                    width={image.width}
-                    height={image.height}
+                    fill
                     priority={index < 4}
                     sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 23vw"
-                    className="size-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.08]"
+                    className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.08]"
                   />
 
                   <span className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-gradient-to-t from-night-950/92 via-night-950/45 to-transparent p-4 opacity-0 transition-opacity duration-500 group-hover:opacity-100">
@@ -194,6 +211,25 @@ export function Gallery() {
               ))}
             </AnimatePresence>
           </motion.div>
+
+          {/* Хвост ленты: остальное добирают своей же кнопкой, без скрытого
+              скролла. Счётчик над сеткой при этом показывает весь фильтр. */}
+          {hidden > 0 ? (
+            <div className="flex flex-col items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShown((current) => current + PAGE_SIZE)}
+                className="glass inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-[var(--wm-ink)] transition-colors duration-500 hover:border-[color-mix(in_oklab,var(--wm-accent)_60%,transparent)] hover:text-[var(--wm-accent)]"
+              >
+                <ChevronDown className="size-4" aria-hidden="true" />
+                Показать ещё {hidden} {pluralizeRu(hidden, COPY.photoWord)}
+              </button>
+              <span className="num text-[0.62rem] tracking-[0.2em] text-[var(--wm-muted)] uppercase">
+                на экране {String(tiles.length).padStart(2, "0")} /{" "}
+                {String(photos.length).padStart(2, "0")}
+              </span>
+            </div>
+          ) : null}
         </Reveal>
 
         <Lightbox
