@@ -26,6 +26,7 @@ import {
   CRAFT_FEATURES,
   CRAFT_PILLARS,
   CRAFT_QUOTE,
+  CRAFT_SHOWCASE,
   SECTION_COPY,
   SECTION_IDS,
 } from "@/data/teremok";
@@ -72,6 +73,36 @@ export function Craft() {
                 ))}
               </ul>
             </div>
+
+            {/* Большой кадр цеха: каравай на закваске держит вертикаль колонки. */}
+            <figure className="flex flex-col gap-4">
+              <div className="relative aspect-[3/4] overflow-hidden rounded-[1.6rem] ring-1 ring-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)]">
+                <Parallax className="absolute inset-0" y={22}>
+                  <Image
+                    src={CRAFT_SHOWCASE.src}
+                    alt={CRAFT_SHOWCASE.alt}
+                    width={CRAFT_SHOWCASE.width}
+                    height={CRAFT_SHOWCASE.height}
+                    sizes="(max-width: 1024px) 92vw, 34vw"
+                    className="size-full scale-110 object-cover"
+                  />
+                </Parallax>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-night-950/78 via-night-950/6 to-transparent"
+                />
+                <span className="absolute inset-x-4 bottom-4 flex items-center gap-2.5 text-[0.62rem] tracking-[0.2em] text-[var(--wm-ink)] uppercase">
+                  <Icon
+                    name={CRAFT_SHOWCASE.icon}
+                    className="size-3.5 shrink-0 text-[var(--wm-accent)]"
+                  />
+                  {CRAFT_SHOWCASE.caption}
+                </span>
+              </div>
+              <figcaption className="text-sm leading-relaxed text-[var(--wm-muted)]">
+                {CRAFT_SHOWCASE.note}
+              </figcaption>
+            </figure>
 
             <figure className="flex flex-col gap-4 rounded-[1.6rem] border border-[color-mix(in_oklab,var(--wm-accent)_28%,transparent)] bg-[var(--wm-accent-soft)] p-6">
               <Icon name="quote" className="size-6 text-[var(--wm-accent)]" />

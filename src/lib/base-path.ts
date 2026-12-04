@@ -4,7 +4,7 @@
  * СЕЙЧАС СТОИТ "" — сайт работает локально на http://localhost:3000/ и временно
  * снят с GitHub Pages, поэтому output: "export" и basePath в next.config.ts
  * закомментированы. При пустом BASE_PATH обе функции-хелперы работают как
- * тождественные: пути остаются чистыми («/images/bakery/1.jpg»).
+ * тождественные: пути остаются чистыми («/images/bakery/cakes-1.jpg»).
  *
  * Чтобы снова опубликовать на https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/,
  * достаточно вернуть сюда «/TEREMOK-DOLGINOVO» и раскомментировать output/basePath

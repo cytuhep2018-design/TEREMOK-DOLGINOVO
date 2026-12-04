@@ -9,15 +9,26 @@
  * Фотографии — только реальные локальные снимки из public/images/bakery/ и
  * public/images/CENTR/. Внешних CDN (Unsplash и прочих) в проекте нет: пути
  * собирает shot(), размеры указаны настоящие — они сняты с самих файлов.
+ *
+ * ПАРТИЯ КАДРОВ. Исходники лежат в pictures/new_bakery/{hero,cakes,bread,pastry}/.
+ * Скрипт scripts/optimize-bakery-photos.mjs поворачивает их по EXIF, сжимает в
+ * .jpg (quality 85, максимум 1600px по ширине) и пишет в public/images/bakery/
+ * с префиксами hero-1.jpg, cakes-1.jpg, bread-1.jpg, pastry-1.jpg. Нумерация
+ * совпадает с порядком имён исходников, а размеры в этом файле взяты из
+ * метаданных готовых файлов — после новой партии кадров перезапускайте скрипт и
+ * переносите цифры оттуда, не прикидывая «на глаз».
  */
 import type {
   BakeryInfo,
   CraftPillar,
+  CraftShowcase,
   Feature,
   GalleryFilter,
   GalleryFilterId,
   GalleryGroupId,
   GalleryImage,
+  HeroShot,
+  IconName,
   MorningStep,
   NavItem,
   OrderOption,
@@ -54,7 +65,7 @@ function shot(
 }
 
 /**
- * Стабильный ключ кадра: путь без директории и расширения («bakery/32»).
+ * Стабильный ключ кадра: путь без директории и расширения («bakery/cakes-1»).
  * Ключ снимается до того, как в пути появился префикс базового пути, поэтому
  * он не зависит от локального режима или публикации в подпапке Pages.
  */
@@ -148,11 +159,11 @@ export const BAKERY: BakeryInfo = {
   ],
   hero: shot(
     "bakery",
-    "32.jpg",
-    "Пекарня «Теремок» — витрина со свежей выпечкой",
-    1473,
-    896,
-    "Витрина пекарни к открытию",
+    "cakes-1.jpg",
+    "Пекарня и кондитерская «Теремок» в Долгиново — торты и пирожные ручной работы",
+    1600,
+    1200,
+    "Кондитерский цех «Теремка»",
   ),
   facts: [
     { value: 4, prefix: "0", suffix: ":00", label: "первый замес: печь дышит с утра" },
@@ -219,6 +230,95 @@ export const SEASON_IDS: SeasonId[] = BAKERY.seasons.map((season) => season.id);
  */
 export const DEFAULT_SEASON_ID: SeasonId = BAKERY.seasons[0]?.id ?? "winter";
 
+/**
+ * Витрина первого экрана: шесть кадров, которые листают сами гости.
+ *
+ * Состав: два снимка фасада из pictures/new_bakery/hero и по одному лучшему
+ * кадру из тортов, хлеба и сдобы. Все кадры подобраны широкие (4:3 и шире),
+ * чтобы в рамке 4/3 не обрезались ни хлеб, ни фасад. Подписи label/note живут
+ * здесь — Hero их только рисует, поэтому тёплый текст можно править без вёрстки.
+ */
+export const HERO_SHOTS: HeroShot[] = [
+  {
+    ...shot(
+      "bakery",
+      "hero-2.jpg",
+      "Фасад пекарни и кондитерской «ТЕРЕМОК» в агрогородке Долгиново со стороны улицы Советской",
+      1191,
+      623,
+      "Фасад на улице Советской",
+    ),
+    label: "Пекарня в Долгиново",
+    note: "Советская, 2А: в четыре утра в цеху уже пахнет коркой, а в восемь мы открываем дверь.",
+    icon: "store",
+  },
+  {
+    ...shot(
+      "bakery",
+      "cakes-1.jpg",
+      "Торты и пирожные кондитерского цеха пекарни «ТЕРЕМОК» в Долгиново",
+      1600,
+      1200,
+      "Кондитерский цех",
+    ),
+    label: "Торты и караваи",
+    note: "Коржи, крем, надпись и ягоды — праздничный торт собирают под ваш повод за сутки.",
+    icon: "cake-slice",
+  },
+  {
+    ...shot(
+      "bakery",
+      "bread-3.jpg",
+      "Хлеб на закваске пекарни «ТЕРЕМОК» — полка сразу после печи",
+      1600,
+      1201,
+      "Полка после печи",
+    ),
+    label: "Хлеб на закваске",
+    note: "Ржаная закваска и долгое брожение: корка хрустит, мякиш не крошится.",
+    icon: "wheat",
+  },
+  {
+    ...shot(
+      "bakery",
+      "pastry-14.jpg",
+      "Сдоба и пироги ручной формовки в пекарне «ТЕРЕМОК»",
+      1280,
+      960,
+      "Сдоба ручной формовки",
+    ),
+    label: "Сдоба и пироги",
+    note: "Ватрушки, булки с маком и плюшки лепят руками — партия за партией всё утро.",
+    icon: "croissant",
+  },
+  {
+    ...shot(
+      "bakery",
+      "cakes-11.jpg",
+      "Пирожные и торты на витрине кондитерской части пекарни «ТЕРЕМОК»",
+      1280,
+      960,
+      "Сладкая витрина",
+    ),
+    label: "Пирожные и сезонные торты",
+    note: "Эклеры, корзинки с ягодами и сезонные торты — кондитеры собирают их каждый день.",
+    icon: "sparkles",
+  },
+  {
+    ...shot(
+      "bakery",
+      "hero-1.jpg",
+      "Вход в пекарню «ТЕРЕМОК» в агрогородке Долгиново, улица Советская",
+      767,
+      577,
+      "Входная группа",
+    ),
+    label: "Заходите за горячим",
+    note: "Двери открыты с 08:00 — и зимой, и летом; вечерняя партия приходит за час до закрытия.",
+    icon: "sunrise",
+  },
+];
+
 /** Цитата экрана философии — голос пекарни, а не рекламный слоган. */
 export const CRAFT_QUOTE = {
   text: "Хлеб — это мука, вода, соль и время. Всё остальное делает руками пекарь: обминает, формирует, сажает в печь и слушает, как трещит корка.",
@@ -234,7 +334,7 @@ export const CRAFT_PILLARS: CraftPillar[] = [
     title: "Закваска вместо пакетика дрожжей",
     text: "Ржаная закваска живёт у нас в шкафу и получает новую порцию муки каждое утро. Тесто на ней подходит медленно и холодно, поэтому у хлеба появляется тот самый кисловатый аромат и плотный, «творожный» мякиш — то, что не даст ни один быстрый рецепт.",
     stat: "36 часов брожения",
-    photo: shot("bakery", "25.jpg", "Хлеб разных форм на полке пекарни «Теремок»", 734, 672, "Хлеб разных форм"),
+    photo: shot("bakery", "bread-2.jpg", "Хлеб на закваске разных форм на полке пекарни «Теремок»", 1201, 1600, "Хлеб разных форм"),
   },
   {
     id: "oven",
@@ -243,7 +343,7 @@ export const CRAFT_PILLARS: CraftPillar[] = [
     title: "Печь держит жар с четырёх утра",
     text: "Печь прогревают, когда село ещё спит: в четыре — первый замес, в полшестого — партия уезжает на под. Хлеб печётся партиями и понемногу, чтобы к приходу первых гостей полка была полной, а батон — с хрустящей коркой и тёплой серединой.",
     stat: "240 °C подового жара",
-    photo: shot("bakery", "33.jpg", "Свежая выпечка пекарни «Теремок» крупным планом", 979, 760, "Выпечка крупным планом"),
+    photo: shot("bakery", "bread-4.jpg", "Полка с хлебом сразу после печи в пекарне «Теремок»", 960, 1280, "Полка сразу после печи"),
   },
   {
     id: "hands",
@@ -252,9 +352,27 @@ export const CRAFT_PILLARS: CraftPillar[] = [
     title: "Руки пекаря, а не конвейер",
     text: "Ни одна булка не проходит мимо рук: тесто делят, подкатывают, делают жгуты и косички, начинку выкладывают вручную. Поэтому ватрушки различаются по форме — и это правильный знак: партию делали люди, а не автомат.",
     stat: "0 полуфабрикатов из заморозки",
-    photo: shot("bakery", "12.jpg", "Сдоба и пироги в пекарне «Теремок»", 865, 634, "Сдоба и пироги"),
+    photo: shot("bakery", "pastry-14.jpg", "Сдоба и пироги ручной формовки в пекарне «Теремок»", 1280, 960, "Сдоба и пироги"),
   },
 ];
+
+/**
+ * Акцентный кадр экрана ремесла: крупный снимок хлеба рядом с текстом о пекарне.
+ * Кадр портретный (3:4) — под него в Craft.tsx стоит вертикальная рамка, поэтому
+ * next/image не режет ни буханку, ни руки на полке.
+ */
+export const CRAFT_SHOWCASE: CraftShowcase = {
+  ...shot(
+    "bakery",
+    "bread-1.jpg",
+    "Хлеб на закваске пекарни «ТЕРЕМОК» крупным планом — снимок из цеха",
+    1201,
+    1600,
+    "Хлеб на закваске, только из печи",
+  ),
+  icon: "wheat",
+  note: "Караван с крупным зерном сразу из печи: партия одна, к вечеру полка пустая.",
+};
 
 /** Короткие обещания пекарни: четыре причины вернуться. Тип `Feature[]`
  *  держит имена иконок узкими литералами IconName, поэтому <Icon name={…}/>
@@ -292,7 +410,7 @@ export const CATEGORIES: ProductCategory[] = [
     description:
       "Ржаной, зерновой, солодовый и пшеничный — на живой закваске, партиями в течение всего дня. Корка хрустит, мякиш не крошится, а к вечеру полка не пустеет: вечернюю партию садим после обеда.",
     icon: "wheat",
-    image: shot("bakery", "7.jpg", "Полки пекарни «Теремок» с хлебом", 1185, 670, "Хлебная полка пекарни"),
+    image: shot("bakery", "bread-5.jpg", "Полка с хлебом на закваске в пекарне «Теремок»", 960, 1280, "Хлебная полка пекарни"),
     items: [
       "Ржаной «Долгиновский» на закваске",
       "Зерновой с семечками и льном",
@@ -308,12 +426,12 @@ export const CATEGORIES: ProductCategory[] = [
   {
     id: "pastry",
     index: "02",
-    name: "Сдоба и пироги",
+    name: "Сдоба, пироги и слойки",
     headline: "Сдоба к чаю и пироги к столу",
     description:
       "Ватрушки с творогом, булки с маком и корицей, плюшки, кремли и открытые пироги с начинками — всё печётся в течение утра, поэтому к обеду на витрине стоит тёплая партия, а к вечеру — свежая.",
     icon: "croissant",
-    image: shot("bakery", "24.jpg", "Ассортимент сдобы и выпечки в пекарне «Теремок»", 1195, 658, "Витрина сдобы"),
+    image: shot("bakery", "pastry-1.jpg", "Сдоба, булочки и пироги на витрине пекарни «Теремок»", 720, 1599, "Витрина сдобы"),
     items: [
       "Ватрушки с творогом и вареньем",
       "Булки с маком, корицей и изюмом",
@@ -329,12 +447,12 @@ export const CATEGORIES: ProductCategory[] = [
   {
     id: "cakes",
     index: "03",
-    name: "Торты на заказ",
+    name: "Авторские торты и караваи",
     headline: "Торт, который соберут под ваш повод",
     description:
       "Кондитерский цех работает на заказ: «Медовик», «Прага», «Киевский», детские торты с надписью и большие праздничные — на день рождения, юбилей, свадьбу или корпоратив.",
     icon: "cake-slice",
-    image: shot("bakery", "20.jpg", "Кондитерские изделия на витрине пекарни «Теремок»", 901, 661, "Кондитерская витрина"),
+    image: shot("bakery", "cakes-1.jpg", "Торты и пирожные кондитерского цеха пекарни «Теремок»", 1600, 1200, "Кондитерская витрина"),
     items: [
       "«Медовик» классический и «Прага»",
       "Детский торт с надписью и цифрами",
@@ -350,12 +468,12 @@ export const CATEGORIES: ProductCategory[] = [
   {
     id: "morning",
     index: "04",
-    name: "Кофе и утренняя выпечка",
+    name: "Утренняя витрина и кофе",
     headline: "Завтрак, который соберут за минуту",
     description:
       "Восемь утра — на кассе кофе в стакане с собой, какао и свежая сдоба: круассаны с кремом, сырники, слойки. Заходите по дороге на работу или в школу — соберём быстро и в правильный пакет.",
     icon: "coffee",
-    image: shot("bakery", "1.jpg", "Утренняя выпечка на полке пекарни «Теремок»", 501, 666, "Полка утренней выпечки"),
+    image: shot("bakery", "pastry-15.jpg", "Утренняя витрина с сдобой и кофе в пекарне «Теремок»", 1280, 960, "Утренняя витрина"),
     items: [
       "Кофе американо, капучино, латте",
       "Какао и чай в стакан с собой",
@@ -562,93 +680,169 @@ export const ORDER_OPTION_BY_ID: Record<OrderScenario, OrderOption> =
 export const DEFAULT_ORDER_SCENARIO: OrderScenario = "cake";
 
 /**
- * Кадр витрины: файл из public/images/bakery и его настоящие размеры.
+ * Кадр новой партии: файл из public/images/bakery и его настоящие размеры.
  *
- * ВАЖНО про подписи. Предметные подписи стоят у тех кадров, чьё содержание
- * известно точно; остальные названы по порядку — мы не выдумываем, что на
- * них снято, потому что честная подпись лучше ошибочной.
+ * ВАЖНО про подписи. Предметная подпись стоит только у кадров, чьё содержание
+ * известно наверняка (фасад, входная группа). Остальные подписаны по группе
+ * папки-исходника: cakes — торты и пирожные, bread — хлеб, pastry — сдоба и
+ * пироги. Сюжет отдельного снимка мы не выдумываем: честная подпись
+ * «Торты и караваи, кадр 12» лучше ошибочной.
+ *
+ * Порядок кадров = порядок имён исходников, его выдаёт
+ * scripts/optimize-bakery-photos.mjs. Размеры берите из отчёта того скрипта —
+ * они сняты с готовых файлов после EXIF-поворота и ресайза.
  */
 interface BakeryFrame {
   file: string;
   width: number;
   height: number;
+  /** Предметная подпись кадра, если его содержание известно точно. */
   title?: string;
 }
 
-/** Все 21 снимок пекарни — отсортированы по ширине (от широких к узким). */
-const BAKERY_FRAMES: BakeryFrame[] = [
-  { file: "32.jpg", width: 1473, height: 896, title: "Витрина пекарни к открытию" },
-  { file: "24.jpg", width: 1195, height: 658, title: "Ассортимент пекарни «Теремок»" },
-  { file: "7.jpg", width: 1185, height: 670, title: "Полки пекарни с выпечкой" },
-  { file: "33.jpg", width: 979, height: 760, title: "Выпечка крупным планом" },
-  { file: "20.jpg", width: 901, height: 661, title: "Кондитерские изделия на витрине" },
-  { file: "12.jpg", width: 865, height: 634, title: "Сдоба и пироги" },
-  { file: "9.jpg", width: 741, height: 662 },
-  { file: "25.jpg", width: 734, height: 672, title: "Хлеб разных форм" },
-  { file: "16.jpg", width: 693, height: 664 },
-  { file: "19.jpg", width: 653, height: 644 },
-  { file: "13.jpg", width: 638, height: 671 },
-  { file: "27.jpg", width: 561, height: 671 },
-  { file: "14.jpg", width: 542, height: 663 },
-  { file: "10.jpg", width: 538, height: 670 },
-  { file: "6.jpg", width: 503, height: 674 },
-  { file: "1.jpg", width: 501, height: 666, title: "Позиции пекарни на полке" },
-  { file: "5.jpg", width: 501, height: 614 },
-  { file: "21.jpg", width: 481, height: 561 },
-  { file: "26.jpg", width: 377, height: 670 },
-  { file: "4.jpg", width: 376, height: 672 },
-  { file: "28.jpg", width: 381, height: 529 },
+/** Кадры pictures/new_bakery/hero — фасад и вход пекарни с улицы Советской. */
+const HERO_FRAMES: BakeryFrame[] = [
+  { file: "hero-1.jpg", width: 767, height: 577, title: "Входная группа пекарни «Теремок»" },
+  { file: "hero-2.jpg", width: 1191, height: 623, title: "Фасад пекарни «Теремок» со стороны улицы Советской" },
+];
+
+/** Кадры pictures/new_bakery/cakes — торты, пирожные и караваи кондитерского цеха. */
+const CAKES_FRAMES: BakeryFrame[] = [
+  { file: "cakes-1.jpg", width: 1600, height: 1200 },
+  { file: "cakes-2.jpg", width: 1600, height: 1200 },
+  { file: "cakes-3.jpg", width: 1600, height: 1200 },
+  { file: "cakes-4.jpg", width: 1600, height: 1200 },
+  { file: "cakes-5.jpg", width: 1600, height: 1200 },
+  { file: "cakes-6.jpg", width: 1600, height: 1200 },
+  { file: "cakes-7.jpg", width: 960, height: 1280 },
+  { file: "cakes-8.jpg", width: 960, height: 1280 },
+  { file: "cakes-9.jpg", width: 960, height: 1280 },
+  { file: "cakes-10.jpg", width: 960, height: 1280 },
+  { file: "cakes-11.jpg", width: 1280, height: 960 },
+  { file: "cakes-12.jpg", width: 960, height: 1280 },
+  { file: "cakes-13.jpg", width: 960, height: 1280 },
+  { file: "cakes-14.jpg", width: 960, height: 1280 },
+  { file: "cakes-15.jpg", width: 960, height: 1280 },
+  { file: "cakes-16.jpg", width: 960, height: 1280 },
+  { file: "cakes-17.jpg", width: 1177, height: 1600 },
+  { file: "cakes-18.jpg", width: 901, height: 1600 },
+  { file: "cakes-19.jpg", width: 1075, height: 1072 },
+  { file: "cakes-20.jpg", width: 901, height: 1600 },
+  { file: "cakes-21.jpg", width: 1241, height: 1600 },
+  { file: "cakes-22.jpg", width: 1513, height: 1600 },
+  { file: "cakes-23.jpg", width: 1236, height: 1601 },
+  { file: "cakes-24.jpg", width: 901, height: 1600 },
+  { file: "cakes-25.jpg", width: 1600, height: 1532 },
+  { file: "cakes-26.jpg", width: 1517, height: 1600 },
+  { file: "cakes-27.jpg", width: 1517, height: 1600 },
+  { file: "cakes-28.jpg", width: 1286, height: 1600 },
+  { file: "cakes-29.jpg", width: 1337, height: 1600 },
+  { file: "cakes-30.jpg", width: 901, height: 1600 },
+  { file: "cakes-31.jpg", width: 1302, height: 1600 },
+  { file: "cakes-32.jpg", width: 901, height: 1600 },
+  { file: "cakes-33.jpg", width: 901, height: 1600 },
+  { file: "cakes-34.jpg", width: 901, height: 1600 },
+  { file: "cakes-35.jpg", width: 1350, height: 1800 },
+  { file: "cakes-36.jpg", width: 1350, height: 2400 },
+  { file: "cakes-37.jpg", width: 1350, height: 2400 },
+  { file: "cakes-38.jpg", width: 1350, height: 2400 },
+];
+
+/** Кадры pictures/new_bakery/bread — хлеб на закваске, батон и зерновой. */
+const BREAD_FRAMES: BakeryFrame[] = [
+  { file: "bread-1.jpg", width: 1201, height: 1600 },
+  { file: "bread-2.jpg", width: 1201, height: 1600 },
+  { file: "bread-3.jpg", width: 1600, height: 1201 },
+  { file: "bread-4.jpg", width: 960, height: 1280 },
+  { file: "bread-5.jpg", width: 960, height: 1280 },
+  { file: "bread-6.jpg", width: 960, height: 1280 },
+  { file: "bread-7.jpg", width: 960, height: 1280 },
+  { file: "bread-8.jpg", width: 960, height: 1280 },
+];
+
+/** Кадры pictures/new_bakery/pastry — сдоба, булочки, пироги и слойки. */
+const PASTRY_FRAMES: BakeryFrame[] = [
+  { file: "pastry-1.jpg", width: 720, height: 1599 },
+  { file: "pastry-2.jpg", width: 720, height: 1599 },
+  { file: "pastry-3.jpg", width: 720, height: 1599 },
+  { file: "pastry-4.jpg", width: 720, height: 1599 },
+  { file: "pastry-5.jpg", width: 720, height: 1599 },
+  { file: "pastry-6.jpg", width: 720, height: 1280 },
+  { file: "pastry-7.jpg", width: 720, height: 1599 },
+  { file: "pastry-8.jpg", width: 720, height: 1599 },
+  { file: "pastry-9.jpg", width: 960, height: 1280 },
+  { file: "pastry-10.jpg", width: 960, height: 1280 },
+  { file: "pastry-11.jpg", width: 960, height: 1280 },
+  { file: "pastry-12.jpg", width: 960, height: 1280 },
+  { file: "pastry-13.jpg", width: 960, height: 1280 },
+  { file: "pastry-14.jpg", width: 1280, height: 960 },
+  { file: "pastry-15.jpg", width: 1280, height: 960 },
 ];
 
 /**
- * Единая лента фотографий пекарни: все кадры цеха и витрины, затем фасады.
+ * Группы кадров галереи. Порядок списка = порядок ленты во вкладке «Все кадры»,
+ * label — подпись вкладки и чипа на плитке, subject — основа alt-текста.
+ */
+interface FrameGroup {
+  id: GalleryGroupId;
+  label: string;
+  subject: string;
+  icon: IconName;
+  frames: BakeryFrame[];
+}
+
+const FRAME_GROUPS: FrameGroup[] = [
+  { id: "cakes", label: "Торты и караваи", subject: "Торты и пирожные кондитерского цеха", icon: "cake-slice", frames: CAKES_FRAMES },
+  { id: "bread", label: "Хлеб и закваска", subject: "Хлеб на закваске, батон и зерновой хлеб", icon: "wheat", frames: BREAD_FRAMES },
+  { id: "pastry", label: "Сдоба и пироги", subject: "Сдоба, булочки, пироги и слойки", icon: "croissant", frames: PASTRY_FRAMES },
+  { id: "hero", label: "Витрина и вход", subject: "Витрина и вход пекарни с улицы Советской", icon: "store", frames: HERO_FRAMES },
+];
+
+/**
+ * Единая лента фотографий пекарни: торты, хлеб, сдоба и кадры витрины.
  * По ней работают фильтр, Bento-сетка и Лайтбокс (ключ id — путь без
  * расширения, он не зависит от BASE_PATH).
  */
-export const GALLERY_IMAGES: GalleryImage[] = [
-  ...BAKERY_FRAMES.map<GalleryImage>((frame, index) => {
-    const ordinal = String(index + 1).padStart(2, "0");
-    const photo = frame.title
-      ? shot(
-          "bakery",
-          frame.file,
-          `${frame.title} — пекарня «${BAKERY.name}», Долгиново`,
-          frame.width,
-          frame.height,
-          frame.title,
-        )
-      : shot(
-          "bakery",
-          frame.file,
-          `Пекарня «${BAKERY.name}» в Долгиново — кадр ${ordinal} из ${BAKERY_FRAMES.length}`,
-          frame.width,
-          frame.height,
-          `Пекарня «${BAKERY.name}», кадр ${ordinal}`,
-        );
+export const GALLERY_IMAGES: GalleryImage[] = FRAME_GROUPS.flatMap<GalleryImage>(
+  (group) => {
+    const total = group.frames.length;
 
-    return {
-      id: photoKey(photo),
-      group: "bakery",
-      groupLabel: "Пекарня и цех",
-      groupIcon: "croissant",
-      ...photo,
-    };
-  }),
-  ...BAKERY.facade.map<GalleryImage>((photo, index) => ({
-    id: photoKey(photo),
-    group: "facade",
-    groupLabel: "Фасад и вход",
-    groupIcon: "store",
-    ...photo,
-    caption: photo.caption ?? `Фасад пекарни «${BAKERY.name}», кадр ${index + 1}`,
-  })),
-];
+    return group.frames.map((frame, index) => {
+      const ordinal = String(index + 1).padStart(2, "0");
 
-/** Чипы фильтра галереи: «все кадры», пекарня и фасады. */
+      /* Кадр с известным сюжетом подписываем предметно, остальные — по группе. */
+      const alt = frame.title
+        ? `${frame.title} — Долгиново, ул. Советская, 2А`
+        : `${group.subject} в пекарне «${BAKERY.name}», Долгиново — кадр ${ordinal} из ${total}`;
+
+      const photo = shot(
+        "bakery",
+        frame.file,
+        alt,
+        frame.width,
+        frame.height,
+        frame.title ?? `${group.label}, кадр ${ordinal}`,
+      );
+
+      return {
+        id: photoKey(photo),
+        group: group.id,
+        groupLabel: group.label,
+        groupIcon: group.icon,
+        ...photo,
+      };
+    });
+  },
+);
+
+/**
+ * Чипы фильтра галереи: «все кадры», затем все группы кадров по порядку
+ * FRAME_GROUPS. Добавлять сюжеты теперь нужно только в FRAME_GROUPS —
+ * подписи, иконки и счётчики подхватятся сами.
+ */
 export const GALLERY_FILTERS: GalleryFilter[] = [
   { id: "all", label: "Все кадры", icon: "sparkles" },
-  { id: "bakery", label: "Пекарня и цех", icon: "croissant" },
-  { id: "facade", label: "Фасад и вход", icon: "store" },
+  ...FRAME_GROUPS.map((group) => ({ id: group.id, label: group.label, icon: group.icon })),
 ];
 
 /** Сколько кадров стоит за каждым чипом фильтра. */
@@ -715,7 +909,7 @@ export const SECTION_COPY = {
     kicker: "Фотогалерея пекарни",
     title: "Так «Теремок» выглядит вживую",
     description:
-      "Витрина, цех, полки с хлебом и фасад на улице Советской — все кадры сняты в нашей пекарне. Нажмите на любой снимок: он откроется во весь экран, листать можно стрелками или свайпом.",
+      "Торты и караваи, хлеб на закваске, сдоба и пироги, витрина и вход на улице Советской — 63 кадра, снятые в нашей пекарне. Нажмите на любой снимок: он откроется во весь экран, листать можно стрелками или свайпом.",
     openLabel: "Открыть кадр во весь экран",
     yandexLabel: "Все фото и отзывы на Яндекс.Картах",
     yandexHint:

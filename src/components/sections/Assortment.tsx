@@ -77,8 +77,9 @@ export function Assortment() {
                   glowEdge
                   className="flex h-full flex-col gap-6 p-5 sm:p-7"
                 >
-                  {/* Кадр корзины: фото витрины живёт в данных категории. */}
-                  <div className="relative aspect-[16/10] overflow-hidden rounded-[1.3rem]">
+                  {/* Кадр корзины: обложка повторяет пропорции фотографии,
+                      чтобы вертикальные торты и сдоба не обрезались до полосы. */}
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-[1.3rem] sm:aspect-[4/3]">
                     <Image
                       src={category.image.src}
                       alt={category.image.alt}
