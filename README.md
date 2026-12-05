@@ -93,6 +93,7 @@ Push в `main` запускает `.github/workflows/deploy.yml`: `npm ci` → `
 
 ```bash
 npm run build
+node scripts/verify-base-paths.mjs   # все пути к картинкам обязаны быть с префиксом
 npx http-server out -p 8080
 # затем открыть http://localhost:8080/TEREMOK-DOLGINOVO/
 ```
