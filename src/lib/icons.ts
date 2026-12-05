@@ -16,6 +16,7 @@ import {
   Hourglass,
   Leaf,
   MapPin,
+  MessageCircle,
   Milk,
   Navigation,
   Phone,
@@ -76,6 +77,7 @@ export const ICONS: Record<IconName, LucideIcon> = {
   phone: Phone,
   "phone-call": PhoneCall,
   send: Send,
+  "message-circle": MessageCircle,
   leaf: Leaf,
 };
 

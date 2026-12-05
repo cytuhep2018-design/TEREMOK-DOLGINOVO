@@ -14,8 +14,11 @@
  * поэтому минимальная дата заявки появляется после mount (useTodayIso): до
  * первой сверки у поля нет `min`, и серверный HTML с клиентским не расходится.
  *
- * Сервера у сайта-визитки нет: заявка не улетает в API, а показывается
- * готовой сводкой с кнопкой «Позвонить сейчас» — честно и полезно гостю.
+ * Сервера у сайта-визитки нет: заявка не улетает в API, а превращается в
+ * готовый текст и уходит в мессенджер — Telegram или Viber. Чат открывается
+ * синхронно из обработчика «Отправить» (см. openMessenger в lib/order-message),
+ * поэтому браузер не считает окно всплывающим. На экране подтверждения лежат
+ * запасные выходы: тот же чат, копирование текста и звонок.
  * ══════════════════════════════════════════════════════════════════════════
  */
 
@@ -32,15 +35,17 @@ import {
   type ReactNode,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, PhoneCall, Send, TriangleAlert, X } from "lucide-react";
+import { Check, Copy, PhoneCall, Send, TriangleAlert, X } from "lucide-react";
 import { MagneticButton } from "@/components/motion/MagneticButton";
 import { MorphTabs, type MorphTabItem } from "@/components/motion/MorphTabs";
 import { Icon } from "@/components/ui/Icon";
 import { Kicker } from "@/components/ui/Kicker";
+import { useCopyToClipboard } from "@/lib/hooks/useCopyToClipboard";
 import { useLockBodyScroll } from "@/lib/hooks/useLockBodyScroll";
 import { useTodayIso } from "@/lib/hooks/useTodayIso";
 import {
   BAKERY,
+  DEFAULT_MESSENGER_ID,
   DEFAULT_ORDER_SCENARIO,
   ORDER_OPTIONS,
   ORDER_OPTION_BY_ID,
@@ -54,7 +59,17 @@ import {
   pickPhone,
   toPhoneHref,
 } from "@/lib/utils";
-import type { OrderOption, OrderScenario } from "@/types/teremok";
+import {
+  buildOrderText,
+  messengerHref,
+  openMessenger,
+} from "@/lib/order-message";
+import type {
+  MessengerContact,
+  MessengerId,
+  OrderOption,
+  OrderScenario,
+} from "@/types/teremok";
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -125,6 +140,8 @@ interface OrderForm {
   name: string;
   phone: string;
   date: string;
+  /** Желаемое время выдачи «ЧЧ:ММ» — поле необязательное. */
+  time: string;
   portions: string;
   message: string;
 }
@@ -137,6 +154,7 @@ const EMPTY_FORM: OrderForm = {
   name: "",
   phone: "",
   date: "",
+  time: "",
   portions: "",
   message: "",
 };
@@ -263,6 +281,10 @@ function OrderModal({
   const [form, setForm] = useState<OrderForm>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [sent, setSent] = useState(false);
+  /* Мессенджер заявки: по умолчанию Telegram — его ссылка обычный https, такие
+     окна браузеры не режут. Переключается гостем в один тап прямо в форме. */
+  const [messenger, setMessenger] = useState<MessengerId>(DEFAULT_MESSENGER_ID);
+  const { state: copyState, copy: copyOrderText } = useCopyToClipboard();
 
   /* «Сегодня» приходит извне через useSyncExternalStore: new Date() внутри
      клиентского рендера Next 16 признаёт нестабильным значением prerender. */
@@ -290,6 +312,7 @@ function OrderModal({
     setForm(EMPTY_FORM);
     setErrors({});
     setSent(false);
+    setMessenger(DEFAULT_MESSENGER_ID);
   }, []);
 
   const handleClose = useCallback(() => {
@@ -365,6 +388,52 @@ function OrderModal({
     [],
   );
 
+  /* Чипы мессенджера: порядок, подписи и иконки — в BAKERY.messengers. */
+  const messengerTabs = useMemo<MorphTabItem<MessengerId>[]>(
+    () =>
+      BAKERY.messengers.map((item) => ({
+        id: item.id,
+        label: item.label,
+        icon: <Icon name={item.icon} className="size-4" />,
+      })),
+    [],
+  );
+
+  /* Текст заявки пересобирается с каждым полем: он и в чате, и в сводке, и в
+     копировании — источник у всех один, расхождений быть не может. */
+  const orderText = useMemo(
+    () =>
+      buildOrderText({
+        scenarioLabel: option.label,
+        portionsLabel: option.portionsLabel,
+        name: form.name,
+        phone: form.phone,
+        date: form.date,
+        time: form.time,
+        portions: form.portions,
+        message: form.message,
+      }),
+    [option, form],
+  );
+
+  /* Ссылки открываем заранее: обработчик отправки должен только вызвать
+     openMessenger, без работы со строками в момент тапа. */
+  const messengerLinks = useMemo(
+    () =>
+      BAKERY.messengers.map((contact) => ({
+        contact,
+        href: messengerHref(contact, orderText),
+      })),
+    [orderText],
+  );
+
+  const activeMessenger = useMemo<MessengerContact>(
+    () =>
+      BAKERY.messengers.find((contact) => contact.id === messenger) ??
+      BAKERY.messengers[0],
+    [messenger],
+  );
+
   const update =
     (key: FieldKey) =>
     (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -382,6 +451,12 @@ function OrderModal({
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
+    /* Чат открываем прямо здесь: это всё ещё тап гостя, поэтому браузер не
+       считает окно всплывающим. Ссылка с готовым текстом заявки уже собрана. */
+    const link = messengerLinks.find(
+      (item) => item.contact.id === activeMessenger.id,
+    );
+    openMessenger((link ?? messengerLinks[0]).href);
     setSent(true);
   };
 
@@ -476,11 +551,85 @@ function OrderModal({
                         value={phone ? `${phone.label}: ${phone.number}` : ""}
                       />
                       <SummaryRow label={copy.sentDateLabel} value={formatDateRu(form.date)} />
+                      <SummaryRow label={copy.sentTimeLabel} value={form.time} />
                       <SummaryRow label={copy.sentPortionsLabel} value={form.portions.trim()} />
                       <SummaryRow label={copy.sentMessageLabel} value={form.message.trim()} />
+                      <SummaryRow
+                        label={copy.sentWhereLabel}
+                        value={activeMessenger.label}
+                      />
                     </div>
 
-                    {/* Что уточним по телефону — список живёт в сценарии заявки. */}
+                    {/* Главный блок подтверждения: чат открылся с готовым
+                        текстом, здесь держим запасные выходы — тот же чат
+                        другим приложением, копирование текста и звонок. */}
+                    <div className="mt-6 flex flex-col gap-4 rounded-[1.4rem] border border-[color-mix(in_oklab,var(--wm-accent)_26%,transparent)] p-4 sm:p-5">
+                      <div className="flex flex-col gap-1.5">
+                        <span className="text-[0.62rem] tracking-[0.22em] text-[var(--wm-muted)] uppercase">
+                          {copy.sentMessengerLabel}
+                        </span>
+                        <p className="text-xs leading-relaxed text-[var(--wm-muted)]">
+                          {copy.sentMessengerHint}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2.5">
+                        {messengerLinks.map(({ contact, href }) => (
+                          <MagneticButton
+                            key={contact.id}
+                            href={href}
+                            variant={
+                              contact.id === activeMessenger.id ? "primary" : "outline"
+                            }
+                            strength={14}
+                            /* Viber живёт по схеме viber:// — его ведём в этом же
+                               окне, иначе браузер оставляет пустую вкладку. */
+                            external={contact.id === "telegram"}
+                            iconLeft={<Icon name={contact.icon} className="size-4" />}
+                          >
+                            {contact.id === "telegram"
+                              ? copy.sentTelegramLabel
+                              : copy.sentViberLabel}
+                          </MagneticButton>
+                        ))}
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        <span className="text-[0.62rem] tracking-[0.22em] text-[var(--wm-muted)] uppercase">
+                          {copy.sentTextLabel}
+                        </span>
+                        <p className="select-all rounded-2xl border border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] bg-[color-mix(in_oklab,var(--wm-bg)_45%,transparent)] p-3.5 text-sm leading-relaxed whitespace-pre-line text-[var(--wm-ink)]">
+                          {orderText}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <MagneticButton
+                          variant="ghost"
+                          size="sm"
+                          strength={12}
+                          onClick={() => void copyOrderText(orderText)}
+                          iconLeft={
+                            <Copy className="size-4" strokeWidth={1.9} aria-hidden="true" />
+                          }
+                        >
+                          {copyState === "copied"
+                            ? copy.sentCopiedLabel
+                            : copyState === "error"
+                              ? copy.sentCopyErrorLabel
+                              : copy.sentCopyLabel}
+                        </MagneticButton>
+                        <span className="sr-only" role="status" aria-live="polite">
+                          {copyState === "copied"
+                            ? copy.sentCopiedLabel
+                            : copyState === "error"
+                              ? copy.sentCopyErrorLabel
+                              : ""}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Что уточним по заявке — список живёт в сценарии заявки. */}
                     <div className="mt-6 flex flex-col gap-3">
                       <span className="text-[0.62rem] tracking-[0.22em] text-[var(--wm-muted)] uppercase">
                         {copy.sentChecklistLabel}
@@ -626,7 +775,24 @@ function OrderModal({
                         <FieldError id="order-date-error" text={errors.date} />
                       </div>
 
+                      {/* Время выдачи необязательное: назвал час — пекарня
+                          держит этот слот и на выдаче ждёт именно к нему. */}
                       <div className="flex flex-col gap-2">
+                        <FieldLabel htmlFor="order-time" hint={copy.timeOptionalLabel}>
+                          {copy.timeLabel}
+                        </FieldLabel>
+                        <input
+                          id="order-time"
+                          name="time"
+                          type="time"
+                          step={300}
+                          value={form.time}
+                          onChange={update("time")}
+                          className={fieldClass(false)}
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-2 sm:col-span-2">
                         <FieldLabel
                           htmlFor="order-portions"
                           hint={
@@ -666,6 +832,33 @@ function OrderModal({
                         onChange={update("message")}
                         className={cn(fieldClass(false), "resize-none leading-relaxed")}
                       />
+                    </div>
+
+                    {/* Куда уходит заявка: текст один и тот же — гость выбирает
+                        только приложение, в котором ему удобнее ответить. */}
+                    <div className="flex flex-col gap-3">
+                      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                        <span className="text-[0.64rem] font-semibold tracking-[0.24em] text-[var(--wm-ink)] uppercase">
+                          {copy.messengerLabel}
+                        </span>
+                        <span className="text-xs text-[var(--wm-muted)]">
+                          {copy.messengerHint}
+                        </span>
+                      </span>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <MorphTabs
+                          ariaLabel={copy.messengerLabel}
+                          tabs={messengerTabs}
+                          active={messenger}
+                          onChange={setMessenger}
+                          layoutId="order-messenger-pill"
+                          size="sm"
+                        />
+                        <span className="text-xs leading-snug text-[var(--wm-muted)]">
+                          {activeMessenger.hint}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex flex-col gap-4 border-t border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] pt-5 sm:flex-row sm:items-center sm:justify-between">

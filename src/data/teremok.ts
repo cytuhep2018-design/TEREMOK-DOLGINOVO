@@ -30,6 +30,7 @@ import type {
   HeroShot,
   IconName,
   MorningStep,
+  MessengerId,
   NavItem,
   OrderOption,
   OrderScenario,
@@ -137,6 +138,28 @@ export const BAKERY: BakeryInfo = {
       display: "+375 (29) 608-82-82",
       hint: "Торты и пирожные на заказ, караваи, партии выпечки",
       icon: "phone-call",
+    },
+  ],
+  /* Мессенджеры заявки. Оба привязаны к каналу «order» — тот же номер, что у
+     телефона заказов. Telegram-аккаунта у пекарни нет, поэтому ссылка ведёт на
+     номер: t.me/+375… открывает чат с ним. Как только появится @username,
+     достаточно вписать его сюда — модалка заявки больше править не будет. */
+  messengers: [
+    {
+      id: "telegram",
+      label: "Telegram",
+      hint: "Чат откроется с уже готовым текстом заявки",
+      icon: "send",
+      phone: "order",
+      username: null,
+    },
+    {
+      id: "viber",
+      label: "Viber",
+      hint: "Текст подставится в сообщение на номер заказов",
+      icon: "message-circle",
+      phone: "order",
+      username: null,
     },
   ],
   facade: [
@@ -674,6 +697,12 @@ export const ORDER_OPTION_BY_ID: Record<OrderScenario, OrderOption> =
 export const DEFAULT_ORDER_SCENARIO: OrderScenario = "cake";
 
 /**
+ * Мессенджер заявки по умолчанию: им пользуется большинство гостей, и ссылка
+ * на него ведёт на обычный https — такие окна браузеры не блокируют.
+ */
+export const DEFAULT_MESSENGER_ID: MessengerId = "telegram";
+
+/**
  * Кадр новой партии: файл из public/images/bakery и его настоящие размеры.
  *
  * ВАЖНО про подписи. Предметная подпись стоит только у кадров, чьё содержание
@@ -702,7 +731,7 @@ const HERO_FRAMES: BakeryFrame[] = [
 
 /**
  * Кадры pictures/new_bakery/cakes — торты, пирожные и караваи кондитерского
- * цеха: 38 снимков со страницы «Вкусной истории» и 97 кадров из её
+ * цеха: 38 снимков со страницы «Вкусной истории» и 96 кадров из её
  * Viber-переписки. Порядок = порядок имён исходников из отчёта
  * scripts/optimize-bakery-photos.mjs.
  */
@@ -821,27 +850,26 @@ const CAKES_FRAMES: BakeryFrame[] = [
   { file: "cakes-112.jpg", width: 1571, height: 1600 },
   { file: "cakes-113.jpg", width: 1600, height: 1407 },
   { file: "cakes-114.jpg", width: 1600, height: 1476 },
-  { file: "cakes-115.jpg", width: 1205, height: 1600 },
-  { file: "cakes-116.jpg", width: 1394, height: 1600 },
-  { file: "cakes-117.jpg", width: 1499, height: 1600 },
-  { file: "cakes-118.jpg", width: 1526, height: 1600 },
-  { file: "cakes-119.jpg", width: 1562, height: 1600 },
-  { file: "cakes-120.jpg", width: 1485, height: 1600 },
-  { file: "cakes-121.jpg", width: 1600, height: 1502 },
-  { file: "cakes-122.jpg", width: 1467, height: 1600 },
-  { file: "cakes-123.jpg", width: 1319, height: 1599 },
-  { file: "cakes-124.jpg", width: 1600, height: 1575 },
-  { file: "cakes-125.jpg", width: 1600, height: 1564 },
-  { file: "cakes-126.jpg", width: 1600, height: 1571 },
-  { file: "cakes-127.jpg", width: 1600, height: 1463 },
-  { file: "cakes-128.jpg", width: 1533, height: 1600 },
-  { file: "cakes-129.jpg", width: 1600, height: 1569 },
-  { file: "cakes-130.jpg", width: 1559, height: 1600 },
-  { file: "cakes-131.jpg", width: 1518, height: 1600 },
-  { file: "cakes-132.jpg", width: 1509, height: 1600 },
-  { file: "cakes-133.jpg", width: 1600, height: 1516 },
-  { file: "cakes-134.jpg", width: 1407, height: 1600 },
-  { file: "cakes-135.jpg", width: 621, height: 708 },
+    { file: "cakes-115.jpg", width: 1394, height: 1600 },
+  { file: "cakes-116.jpg", width: 1499, height: 1600 },
+  { file: "cakes-117.jpg", width: 1526, height: 1600 },
+  { file: "cakes-118.jpg", width: 1562, height: 1600 },
+  { file: "cakes-119.jpg", width: 1485, height: 1600 },
+  { file: "cakes-120.jpg", width: 1600, height: 1502 },
+  { file: "cakes-121.jpg", width: 1467, height: 1600 },
+  { file: "cakes-122.jpg", width: 1319, height: 1599 },
+  { file: "cakes-123.jpg", width: 1600, height: 1575 },
+  { file: "cakes-124.jpg", width: 1600, height: 1564 },
+  { file: "cakes-125.jpg", width: 1600, height: 1571 },
+  { file: "cakes-126.jpg", width: 1600, height: 1463 },
+  { file: "cakes-127.jpg", width: 1533, height: 1600 },
+  { file: "cakes-128.jpg", width: 1600, height: 1569 },
+  { file: "cakes-129.jpg", width: 1559, height: 1600 },
+  { file: "cakes-130.jpg", width: 1518, height: 1600 },
+  { file: "cakes-131.jpg", width: 1509, height: 1600 },
+  { file: "cakes-132.jpg", width: 1600, height: 1516 },
+  { file: "cakes-133.jpg", width: 1407, height: 1600 },
+  { file: "cakes-134.jpg", width: 621, height: 708 },
 ];
 
 /** Кадры pictures/new_bakery/bread — хлеб на закваске, батон и зерновой. */
@@ -1078,9 +1106,14 @@ export const SECTION_COPY = {
     phoneLabel: "Телефон для перезвона",
     dateLabel: "Когда забираете",
     dateOptionalLabel: "дата необязательна",
+    timeLabel: "Во сколько заберёте",
+    timeOptionalLabel: "время необязательно",
     messageLabel: "Детали заказа",
-    submitNote: "Нажимая кнопку, вы оставляете контакты пекарне",
-    windowLabel: "Перезваниваем в рабочие часы пекарни: с 08:00 и до закрытия витрины",
+    messengerLabel: "Куда отправить заявку",
+    messengerHint: "можно и просто позвонить",
+    submitNote:
+      "Нажимая кнопку, вы открываете чат пекарни с уже готовым текстом заявки",
+    windowLabel: "Отвечает та смена, которая будет печь ваш заказ: с 08:00 и до закрытия витрины",
     callInsteadLabel: "или сразу позвоните",
     errorName: "Представьтесь — как к вам обращаться",
     errorPhone: "Наберите номер полностью: +375 (XX) XXX-XX-XX",
@@ -1089,19 +1122,30 @@ export const SECTION_COPY = {
     errorPortions: "Укажите от 1 до 200 порций — больше соберём только под заказ",
     sentTitle: "Заявка собрана",
     sentText:
-      "Спасибо! Пекарь или кондитер перезвонит, подтвердит дату выдачи и всё пересчитает по вашему количеству.",
+      "Откройте чат — текст заявки уже подставлен, останется нажать «Отправить». Пекарь или кондитер подтвердит дату выдачи и пересчитает всё по вашему количеству.",
     sentNote:
-      "Сайт-визитка работает без сервера, поэтому заявка остаётся в браузере. Надёжнее всего позвонить прямо сейчас — трубку поднимут.",
+      "На сервер ничего не уходит: заявка живёт в вашем чате. Мессенджер не открылся? Скопируйте текст и пришлите его как удобно, либо позвоните — трубку поднимут.",
     sentCallLabel: "Позвонить сейчас",
     sentAgainLabel: "Отправить ещё одну",
     sentCloseLabel: "Закрыть",
     sentScenarioLabel: "Что заказываем",
     sentDateLabel: "Дата выдачи",
+    sentTimeLabel: "Время выдачи",
     sentNameLabel: "Имя",
     sentPhoneLabel: "Телефон",
     sentPortionsLabel: "Объём",
     sentMessageLabel: "Детали",
-    sentChecklistLabel: "Что уточним по телефону",
+    sentWhereLabel: "Куда отправляем",
+    sentMessengerLabel: "Отправить заявку в мессенджер",
+    sentMessengerHint:
+      "Кнопка ведёт в чат с готовым текстом — перепечатывать ничего не нужно. Текст ниже можно скопировать и отправить любым способом.",
+    sentTelegramLabel: "Открыть в Telegram",
+    sentViberLabel: "Открыть в Viber",
+    sentTextLabel: "Текст заявки",
+    sentCopyLabel: "Скопировать текст заявки",
+    sentCopiedLabel: "Текст скопирован",
+    sentCopyErrorLabel: "Скопировать не удалось",
+    sentChecklistLabel: "Что уточним по заявке",
     closeLabel: "Закрыть форму заявки",
   },
 } as const;

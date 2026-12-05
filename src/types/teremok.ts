@@ -13,6 +13,12 @@ export type OrderScenario = "cake" | "karavai" | "batch" | "question";
 export type PhoneChannelId = "main" | "order";
 
 /**
+ * Мессенджер, в который гость отправляет готовый текст заявки. Сервера у
+ * сайта нет, поэтому доставка — чатом пекарни, а не POST в API.
+ */
+export type MessengerId = "telegram" | "viber";
+
+/**
  * Доступные в проекте иконки Lucide.
  * Реестр и соответствие имён — в src/lib/icons.ts (Record<IconName, LucideIcon>).
  * Список намеренно «хлебный»: иконок бара, продуктового и стройтоварного
@@ -51,6 +57,7 @@ export type IconName =
   | "phone"
   | "phone-call"
   | "send"
+  | "message-circle"
   | "leaf";
 
 /** Фотография: только локальный файл из public/images (внешних CDN нет). */
@@ -219,6 +226,24 @@ export interface PhoneChannel {
   icon: IconName;
 }
 
+/**
+ * Контакт мессенджера: сюда гость отправляет готовый текст заявки.
+ * Telegram ведёт на username (если аккаунта нет — на номер канала), Viber
+ * переадресует текст на номер заказов.
+ */
+export interface MessengerContact {
+  id: MessengerId;
+  /** Название в интерфейсе: «Telegram». */
+  label: string;
+  /** Подсказка под выбором: что произойдёт после отправки заявки. */
+  hint: string;
+  icon: IconName;
+  /** Телефонный канал, к которому привязан мессенджер: «order». */
+  phone: PhoneChannelId;
+  /** Username Telegram без «@»; null — аккаунта нет, ведём на номер канала. */
+  username: string | null;
+}
+
 /** Географическая точка пекарни. */
 export interface GeoPoint {
   lat: number;
@@ -257,6 +282,8 @@ export interface BakeryInfo {
   tagline: string;
   description: string;
   phones: PhoneChannel[];
+  /** Мессенджеры заявки: текст уходит в чат, сервера у сайта нет. */
+  messengers: MessengerContact[];
   /** Реальные фотографии фасада (public/images/CENTR). */
   facade: Photo[];
   /**
