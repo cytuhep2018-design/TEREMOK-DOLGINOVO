@@ -13,7 +13,23 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 Весь контент, телефоны, часы и тексты формы заявки лежат в `src/data/teremok.ts`,
 архитектура и правила — в [ARCHITECTURE.md](ARCHITECTURE.md). Фотографии только
-локальные: `public/images/bakery/` (пекарня) и `public/images/CENTR/` (фасад).
+локальные: `public/images/bakery/` — 159 кадров галереи (`cakes-*` — 134,
+`pastry-*` — 15, `bread-*` — 8, `hero-*` — 2) и `public/images/CENTR/` — 2 снимка
+фасада. Внешних CDN-картинок в проекте нет.
+
+## Что внутри
+
+1. **Галерея** — Bento-мозаика с фильтром по группам кадров и Лайтбокс (`←`/`→`/`Esc`,
+   зум-морфинг из плитки).
+2. **Форма заявки** — модалка с 4 сценариями, телефонными каналами и формой
+   (`OrderModal`, контекст `OrderContext`).
+3. **Живой статус пекарни** — «открыто/закрыто» и часы по минскому времени
+   (`useNowStatus` + `Europe/Minsk`), сезонные расписания (летний/зимний).
+4. **Карта и маршруты** — блок «Как добраться» с GPS-координатами и ссылкой на маршрут.
+5. **Анимации** — Framer Motion (появления, морфинг пилюль, параллакс), Lenis
+   (плавный скролл), кастомный курсор, бегущие строки, зерно поверх страницы.
+6. **SEO** — метаданные, `sitemap.xml`, `robots.txt`, JSON-LD `Bakery` (Единый реестр
+   ОГРНИП) в `src/app/layout.tsx`.
 
 ## Getting Started
 
@@ -61,7 +77,7 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 Исторически сайт публиковался по адресу <https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/>
 и собирался в статический экспорт: `next.config.ts` содержал `output: "export"`,
-`basePath: "/TEREMOK-DOLGINOVO"` и `images: { unoptimized: true }`, поэтому `npm run build`
+`basePath` и `images: { unoptimized: true }`, поэтому `npm run build`
 писал готовый сайт в папку `out/`, а не запускал Node-сервер.
 
 Префикс базового пути для картинок и метаданных задаёт `src/lib/base-path.ts`:
@@ -81,4 +97,14 @@ npx http-server out -p 8080
 # затем открыть http://localhost:8080/TEREMOK-DOLGINOVO/
 ```
 
-Подробности — в `ARCHITECTURE.md`, раздел «2. Публикация на GitHub Pages».
+## Notes
+
+- The default starter `app/page.tsx` has been replaced with the bakery landing page.
+- Styles use Tailwind CSS v4 with a custom `@theme` block in `app/globals.css`.
+- Animations are powered by Framer Motion.
+
+## Архитектура и правила
+
+Полное описание того, из чего состоит страница, какие компоненты за что отвечают,
+как устроены состояние, фотографии, публикация на GitHub Pages и порядок добавления
+нового экрана — в файле **[ARCHITECTURE.md](ARCHITECTURE.md)**.

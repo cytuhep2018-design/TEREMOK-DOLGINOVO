@@ -103,7 +103,8 @@ e:\VS CODE\PORTAL HTML XLEB\
 ├─ tsconfig.json  eslint.config.mjs  postcss.config.mjs  next-env.d.ts  .gitignore
 ├─ public/
 │  ├─ textures/grain.svg            плёночное зерно для overlay-слоя
-│  ├─ images/bakery/*.jpg           21 реальный кадр пекарни: витрина, цех, печь, полка
+│  ├─ images/bakery/*.jpg           159 реальных кадров пекарни: торты (134), сдоба (15),
+│                                   хлеб (8), витрина и вход (2) — они же группы ленты галереи
 │  └─ images/CENTR/facade-*.jpg     2 реальных снимка фасада на улице Советской
 │                                   (иконка сайта — src/app/icon.svg: марка «Т»-терем-окно)
 └─ src/
