@@ -71,14 +71,16 @@
    `width`/`height` лежат в данных, поэтому первый кадр получает `priority`, остальные —
    ленивую загрузку, а сдвигов layout (CLS) нет; тяжёлые слои (3D-tilt, blur) отключены
    на мобильных.
- 7. **Часы — вне клиентского рендера.** Next 16 на `cacheComponents` признаёт нестабильным
-    значением `new Date()` / `Date.now()`, прочитанные во время prerender клиентского
-    компонента. Всё, что связано со временем, живёт по двум схемам: клиентские часы
-    (`useNowStatus`) читаются через `useSyncExternalStore` с серверным снапшотом `null`,
-    а «статическое» время (год копирайта) считает Server Component через `'use cache'` +
-    `cacheLife("max")` и отдаёт в клиент пропсом (`src/app/page.tsx` → `Footer`).
-    На `output: "export"` (публикация на Pages) `'use cache'` приходится убирать —
-    `cacheComponents` несовместим с экспортом, см. раздел «Публикация».
+ 7. **Часы — вне клиентского рендера.** Next 16 признаёт нестабильным значением
+    `new Date()` / `Date.now()`, прочитанные во время prerender клиентского компонента.
+    Всё, что связано со временем, живёт по двум схемам: клиентские часы (`useNowStatus`)
+    читаются через `useSyncExternalStore` с серверным снапшотом `null`, а «статическое»
+    время (год копирайта, месяц в JSON-LD) считает Server Component и отдаёт в клиент
+    пропсом (`src/app/page.tsx` → `Footer`, `src/app/layout.tsx`). Сейчас включён
+    `output: "export"` (публикация на Pages), поэтому `'use cache'` + `cacheLife("max")`
+    из этих функций убраны — `cacheComponents` несовместим с экспортом, см. раздел
+    «2. Публикация на GitHub Pages». При возврате в локальный dev-режим директивы
+    возвращают вместе с `cacheComponents: true`.
  8. **Иконка — статический тег.** Имя иконки из данных рендерит примитив
     `<Icon name={…} />` (`src/components/ui/Icon.tsx`), поэтому JSX-тег постоянен.
     `getIcon()` из `src/lib/icons.ts` остаётся для НЕ-JSX мест: переменная-компонент,
@@ -94,10 +96,10 @@
 e:\VS CODE\PORTAL HTML XLEB\
 ├─ ARCHITECTURE.md                  этот документ
 ├─ package.json  name: "teremok"
-├─ next.config.ts                   локальный dev-режим: cacheComponents + allowedDevOrigins,
-│                                   images.unoptimized (свои jpg, оптимизатор не нужен)
-│                                   (output/basePath для GitHub Pages закомментированы)
-├─ .github/workflows/deploy.yml     деплой на Pages только вручную (workflow_dispatch, out/)
+├─ next.config.ts                   публикация на Pages: output: "export" + basePath: BASE_PATH,
+│                                   images.unoptimized (свои jpg, оптимизатор не нужен),
+│                                   allowedDevOrigins (cacheComponents выключен ради экспорта)
+├─ .github/workflows/deploy.yml     деплой на Pages: push в main + ручной запуск (артефакт out/)
 ├─ tsconfig.json  eslint.config.mjs  postcss.config.mjs  next-env.d.ts  .gitignore
 ├─ public/
 │  ├─ textures/grain.svg            плёночное зерно для overlay-слоя
@@ -116,14 +118,16 @@ e:\VS CODE\PORTAL HTML XLEB\
    ├─ types/teremok.ts              доменные типы: IconName, CategoryId, OrderScenario, Photo,
    │                                Fact, Feature, CraftPillar, ProductCategory, MorningStep,
    │                                Schedule(+Entry), PhoneChannel, GeoPoint, RouteLink,
-   │                                BakeryInfo, OrderOption, GalleryImage(+Group), GalleryFilter,
+   │                                BakeryInfo, MessengerContact, OrderOption, GalleryImage(+Group), GalleryFilter,
    │                                NavItem
-   ├─ data/teremok.ts               РЕАЛЬНЫЕ реквизиты `BAKERY` + `CRAFT_PILLARS`/`CRAFT_FEATURES`
+   ├─ data/teremok.ts               РЕАЛЬНЫЕ реквизиты `BAKERY` (телефоны + `messengers` заявки) + `CRAFT_PILLARS`/`CRAFT_FEATURES`
    │                                + 4 `CATEGORIES` + 8 шагов `MORNING_TIMELINE` + `GALLERY_IMAGES`
    │                                + `ORDER_OPTIONS` (4 сценария) + `NAV_SECTIONS` + `SECTION_COPY`
    ├─ lib/
    │  ├─ base-path.ts               BASE_PATH (/TEREMOK-DOLGINOVO), SITE_URL, withBasePath(), absoluteUrl()
    │  ├─ jsonld.ts                  JSON-LD `Bakery`: адрес, geo, телефоны, часы, маршруты, offers
+   │  ├─ order-message.ts           текст заявки + ссылки `t.me/…?text=` и `viber://forward?text=` +
+   │  │                             открытие чата в том же тапе (борется с попапами)
    │  ├─ icons.ts                   `ICONS: Record<IconName, LucideIcon>` — только «хлебный» набор
    │  ├─ utils.ts                   cn(), toPhoneHref(), pickPhone(), pad2(), clamp(), splitSentences(),
    │  │                             pluralizeRu(), hoursText(), dayBar(), toPercent(), timeToMinutes(),
@@ -165,7 +169,8 @@ e:\VS CODE\PORTAL HTML XLEB\
       │  ├─ Location.tsx            ЭКРАН 6 — адрес, GPS, маршруты, график-полосы, телефоны, заявка
       │  ├─ Lightbox.tsx            полноэкранный просмотр кадра (shared layout с миниатюрой)
       │  ├─ GeoCopy.tsx             строка координат/Plus Code с копированием в один тап
-      │  └─ OrderModal.tsx          модалка заявки (торт, каравай, партия, вопрос) + OrderProvider
+      │  └─ OrderModal.tsx          модалка заявки (торт, каравай, партия, вопрос) + OrderProvider:
+      │                             текст заявки → Telegram / Viber, копирование и звонок как запасные выходы
       └─ ui/
          Button.tsx  Badge.tsx  SectionHeading.tsx  Kicker.tsx  BrandMark.tsx
          PhoneLink.tsx  StatusNowOpen.tsx  GlassPanel.tsx  Icon.tsx
@@ -201,23 +206,27 @@ OrderModal (минимум даты выдачи)  ← useTodayIso: то же ч
 ### 1.3 Команды
 
 ```bash
-npm run dev          # http://localhost:3000
-npm run build        # продуктовая сборка — гейт каждого этапа
+npm run dev          # http://localhost:3000/TEREMOK-DOLGINOVO (basePath активен и в dev)
+npm run build        # продуктовая сборка — гейт каждого этапа (пишет out/)
 npx tsc --noEmit     # быстрая проверка типов перед сборкой
 npx eslint src       # линтер: ошибок и предупреждений быть не должно
-npx next start       # проверить уже собранную версию (после npm run build)
+npx http-server out -p 8080   # проверить уже собранный экспорт (next start на экспорте недоступен)
 ```
 
-## 2. Публикация на GitHub Pages (ВРЕМЕННО ВЫКЛЮЧЕНО)
+## 2. Публикация на GitHub Pages (ВКЛЮЧЕНА)
 
-> **Статус на 2026-12-02:** сайт снят с публикации и переделывается локально.
-> В `next.config.ts` закомментированы `output: "export"` и `basePath`, в
-> `src/lib/base-path.ts` стоит `BASE_PATH = ""`, поэтому dev-сервер отдаёт чистый
-> **http://localhost:3000/**, `npm run build` пишет бандл в `.next` (папка `out/`
-> из-под предыдущего деплоя — просто мусор), а workflow дёргается только вручную
-> (`workflow_dispatch`). Вернуть публикацию — три правки, код не меняется:
-> `BASE_PATH = "/TEREMOK-DOLGINOVO"` → раскомментировать `output`/`basePath`
-> (и `import BASE_PATH`) → вернуть триггер `push: branches: [main]` в workflow.
+> **Статус на 2026-12-05:** публикация работает. В `next.config.ts` включены
+> `output: "export"` и `basePath: BASE_PATH` (импорт `BASE_PATH` из
+> `src/lib/base-path.ts`), `BASE_PATH = "/TEREMOK-DOLGINOVO"`, в workflow
+> возвращён триггер `push: branches: [main]`. `npm run build` пишет готовый
+> сайт в `out/`, `npm run dev` отдаёт его на **http://localhost:3000/TEREMOK-DOLGINOVO/**
+> (префикс действует и в dev).
+>
+> **Как снова уйти в локальный режим** (5 правок, логика компонентов не меняется):
+> `BASE_PATH = ""` → закомментировать `output`/`basePath` и `import BASE_PATH` →
+> вернуть `cacheComponents: true` + `partialPrefetching: true` → вернуть
+> `'use cache'` + `cacheLife("max")` в `buildYear()`/`buildDateAnchor()` → убрать
+> `dynamic = "force-static"` из `robots.ts`/`sitemap.ts` и push-триггер из workflow.
 
 **Адрес:** https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/ — сайт живёт в подпапке
 репозитория, поэтому весь проект собирается в статический экспорт и раздаётся как набор
@@ -231,7 +240,7 @@ npx next start       # проверить уже собранную версию
 | `BASE_PATH` / `SITE_URL` | `src/lib/base-path.ts` | единственный источник правды о пути и адресе публикации; `next.config.ts` импортирует константу отсюда |
 | `withBasePath()` | `src/lib/base-path.ts` | `next/image` с `unoptimized` НЕ добавляет basePath к `src`, поэтому путь к фото из `public/images/…` и к `public/textures/grain.svg` собирается вручную |
 | `absoluteUrl()` | `src/lib/base-path.ts` | metadataBase/OG/Twitter/JSON-LD резолвятся только относительно `metadataBase` — для них нужны абсолютные URL с путём Pages |
-| `dynamic = "force-static"` | `src/app/robots.ts`, `src/app/sitemap.ts` | возвращать при включении `output: "export"`: Next требует явной статичности от metadata route handlers (на `cacheComponents` этот config запрещён, поэтому экспорт и dev-режим не пересекаются) |
+| `dynamic = "force-static"` | `src/app/robots.ts`, `src/app/sitemap.ts` | обязателен при `output: "export"` (текущий режим): Next требует явной статичности от metadata route handlers (на `cacheComponents` этот config запрещён, поэтому экспорт и dev-режим не пересекаются) |
 | `.nojekyll` не нужен | — | Pages собирается Actions-артефактом, Jekyll не участвует |
 
 **Почему отключены `cacheComponents` и `partialPrefetching`:** в Next 16.4.6 они не

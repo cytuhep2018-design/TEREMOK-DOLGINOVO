@@ -44,17 +44,20 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Публикация на GitHub Pages (временно выключено)
+## Публикация на GitHub Pages (включена)
 
-> **Статус:** сайт снят с публикации и переделывается локально. Автодеплой по пушам в
-> `main` выключен — workflow запускается только вручную (Actions → Deploy TЕРЕМОК to GitHub
-> Pages → Run workflow). В `next.config.ts` закомментированы `output: "export"` и
-> `basePath`, в `src/lib/base-path.ts` стоит `BASE_PATH = ""`, поэтому всё открывается на
-> чистом **http://localhost:3000/** (и `http://<ip>:3000/` через `npm run dev:lan`).
+> **Статус:** сайт опубликован на <https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/>.
+> Автодеплой по пушам в `main` работает, плюс публикацию можно запустить вручную
+> (Actions → Deploy TЕРЕМОК to GitHub Pages → Run workflow). В `next.config.ts`
+> включены `output: "export"` и `basePath: BASE_PATH`, в `src/lib/base-path.ts` стоит
+> `BASE_PATH = "/TEREMOK-DOLGINOVO"`, поэтому `npm run build` пишет готовый сайт в `out/`,
+> а `npm run dev` открывает его на **http://localhost:3000/TEREMOK-DOLGINOVO/**.
 >
-> Вернуть публикацию: `BASE_PATH = "/TEREMOK-DOLGINOVO"` → раскомментировать
-> `output`/`basePath` (и `import BASE_PATH`) в `next.config.ts` → вернуть
-> `push: branches: [main]` в `.github/workflows/deploy.yml`.
+> Снова выключить (локальная разработка): `BASE_PATH = ""` → закомментировать
+> `output`/`basePath` и `import BASE_PATH` в `next.config.ts` → вернуть
+> `cacheComponents`/`partialPrefetching`, `'use cache'` + `cacheLife("max")` в
+> `page.tsx`/`layout.tsx` и `force-static` в `robots.ts`/`sitemap.ts` → убрать
+> `push: branches: [main]` из `.github/workflows/deploy.yml`.
 
 Исторически сайт публиковался по адресу <https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/>
 и собирался в статический экспорт: `next.config.ts` содержал `output: "export"`,

@@ -1,14 +1,16 @@
 /**
  * Базовый путь сайта (нужен только при публикации в подпапке домена).
  *
- * СЕЙЧАС СТОИТ "" — сайт работает локально на http://localhost:3000/ и временно
- * снят с GitHub Pages, поэтому output: "export" и basePath в next.config.ts
- * закомментированы. При пустом BASE_PATH обе функции-хелперы работают как
- * тождественные: пути остаются чистыми («/images/bakery/cakes-1.jpg»).
+ * СЕЙЧАС СТОИТ "/TEREMOK-DOLGINOVO" — сайт опубликован на
+ * https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/, поэтому в
+ * next.config.ts включены output: "export" и basePath: BASE_PATH, а npm run build
+ * пишет готовый статический сайт в out/.
  *
- * Чтобы снова опубликовать на https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/,
- * достаточно вернуть сюда «/TEREMOK-DOLGINOVO» и раскомментировать output/basePath
- * в next.config.ts (пошагово — в комментарии там же и в ARCHITECTURE.md, раздел 2).
+ * Чтобы снова уйти в локальный dev-режим (чистый http://localhost:3000/),
+ * достаточно обнулить BASE_PATH, закомментировать output/basePath (и импорт)
+ * в next.config.ts, вернуть cacheComponents/partialPrefetching, вернуть
+ * "use cache" + cacheLife в page.tsx и layout.tsx и убрать force-static из
+ * robots.ts/sitemap.ts (пошагово — ARCHITECTURE.md, раздел 2).
  *
  * Почему хелперы нужны вообще, даже когда BASE_PATH пустой:
  *  • next/link и next/font basePath подставляют сами;
@@ -20,7 +22,9 @@
  * через withBasePath()/absoluteUrl(), а не хардкодом в компонентах — при
  * возврате публикации префикс появится сам, по всей сборке сразу.
  */
-export const BASE_PATH = "";
+// Тип — string, а не литерал: сравнение `BASE_PATH === ""` в SITE_URL ниже и
+// переключение режима («» ↔ «/TEREMOK-DOLGINOVO») не должны ломать сборку типов.
+export const BASE_PATH: string = "/TEREMOK-DOLGINOVO";
 
 /**
  * Публичный адрес сайта: используется для metadataBase, OG/Twitter-превью,

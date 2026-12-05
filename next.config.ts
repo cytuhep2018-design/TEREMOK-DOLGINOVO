@@ -1,24 +1,36 @@
 import type { NextConfig } from "next";
-// import { BASE_PATH } from "./src/lib/base-path"; // понадобится при возврате публикации
+import { BASE_PATH } from "./src/lib/base-path";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
-  // ЛОКАЛЬНЫЙ РЕЖИМ (сайт временно снят с GitHub Pages): output: "export" и
-  // basePath убраны, поэтому dev-сервер снова отдаёт чистый
-  // http://localhost:3000/ (без /TEREMOK-DOLGINOVO), а next build пишет
-  // обычный продакшн-бандл в .next, а не статический набор файлов в out/.
+  // ПУБЛИКАЦИЯ НА GITHUB PAGES (включена): https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/
   //
-  // Как вернуть публикацию на GitHub Pages (3 правки, код трогать не нужно):
-  //   1) BASE_PATH = "/TEREMOK-DOLGINOVO" в src/lib/base-path.ts;
-  //   2) раскомментировать две строки ниже;
-  //   3) вернуть import BASE_PATH выше и триггер push в .github/workflows/deploy.yml.
-  // На output: "export" cacheComponents и partialPrefetching приходится
-  // выключать: Next 16.4.6 не собирает их в режиме экспорта («Invariant: PPR
-  // cannot be enabled in export mode»), а dynamic = "force-static" для robots.ts
-  // и sitemap.ts на cacheComponents запрещён как route segment config.
-  // output: "export",
-  // basePath: BASE_PATH,
+  // Статический экспорт: next build отдаёт готовый набор файлов в папку out/
+  // (index.html, 404.html, CSS/JS, копия public/), который Pages раздаёт без
+  // Node-сервера. Серверные фичи (route handlers с Request, rewrites/redirects,
+  // Server Actions, ISR, оптимизатор next/image с дефолтным лоадером) здесь
+  // недоступны — одностраничнику они и не нужны.
+  output: "export",
+  // Подпапка репозитория в URL Pages: next/link и next/font префикс подставляют
+  // сами, а вот next/image (при images.unoptimized) и metadata — нет, поэтому
+  // пути к public/ собираются через withBasePath() в src/lib/base-path.ts.
+  basePath: BASE_PATH,
+  // ВАЖНО. cacheComponents (и зависящий от него partialPrefetching) здесь
+  // выключены намеренно: в Next 16.4.6 они несовместимы со статическим
+  // экспортом — сборка падает на «Invariant: PPR cannot be enabled in export
+  // mode», а dynamic = "force-static", который output: export требует для
+  // robots.ts и sitemap.ts, на cacheComponents объявить нельзя. Практических
+  // последствий нет: одностраничник полностью пререндерится на билде, а
+  // «нестабильные» значения (new Date) вынесены из клиентского рендера — год и
+  // месяц для дат считает Server Component (см. src/app/page.tsx и layout.tsx),
+  // а живой статус магазина держат хуки на useSyncExternalStore.
+  //
+  // Возврат в локальный dev-режим (5 правок, логика кода не меняется):
+  //   1) BASE_PATH = "" в src/lib/base-path.ts;
+  //   2) закомментировать output/basePath и импорт BASE_PATH выше;
+  //   3) вернуть cacheComponents: true и partialPrefetching: true;
+  //   4) вернуть "use cache" + cacheLife("max") в buildYear() и buildDateAnchor();
+  //   5) убрать export const dynamic = "force-static" из robots.ts и sitemap.ts,
+  //      а из workflow — push-триггер.
   // В dev-режиме Next.js 16 по умолчанию блокирует кросс-ориджин запросы к
   // служебным ресурсам /_next/* и /__nextjs_* (в консоли: «Blocked cross-origin
   // request to Next.js dev resource», ответ 403). Сопоставляется только hostname
@@ -38,10 +50,14 @@ const nextConfig: NextConfig = {
   ],
   images: {
     // Отключаем серверную оптимизацию Next (sharp + кэш /_next/image):
-    // сжатые .jpg уже готовы к вебу (см. public/images/), а такой режим
+    // при output: "export" она обязательна — дефолтный лоадер требует
+    // Node-сервер, и Next на билде сам принудительно включает unoptimized.
+    // Плюс сжатые .jpg уже готовы к вебу (см. public/images/), а такой режим
     // гарантирует одинаковую отдачу локальных фото на любой машине — и в
     // локальной сети, и при статическом хостинге (GitHub Pages), где нет
     // image-оптимизатора.
+    // ВАЖНО: при unoptimized next/image отдаёт src «как есть» и basePath не
+    // добавляет, поэтому все пути из public/ идут через withBasePath().
     // Для локальной сети это дополнительно снимает ошибки вида
     // GET /_next/image?url=%2Fimages%2F… — фото идут напрямую как статика,
     // поэтому на клиенте не нужен ни sharp, ни доступ к кэшу оптимизатора.

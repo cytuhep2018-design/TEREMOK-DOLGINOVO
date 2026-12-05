@@ -1,24 +1,24 @@
 name: Deploy TЕРЕМОК to GitHub Pages
 
-# ВНИМАНИЕ: автодеплой выключен (2026-12-02) — сайт переделывается под пекарню
-# и кондитерскую «ТЕРЕМОК», поэтому публикация идёт только по ручному запуску
-# из вкладки Actions (Run workflow). Push-триггер вернётся, когда проект снова
-# поедет на GitHub Pages:
+# Автодеплой ВКЛЮЧЕН (2026-12-05): каждый push в main собирает статический
+# экспорт и публикует его на https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/.
+# workflow_dispatch оставлен, чтобы переопубликовать текущий коммит вручную
+# (Actions → Deploy TЕРЕМОК to GitHub Pages → Run workflow).
 #
-#   on:
-#     push:
-#       branches: [main]
-#
-# Тогда же возвращаются BASE_PATH и output/basePath в next.config.ts
-# (шаги — в комментарии к next.config.ts и в ARCHITECTURE.md, раздел 2).
+# Если сайт снова уводят в локальную разработку (output/basePath в
+# next.config.ts закомментированы, BASE_PATH = ""), push-триггер убирают, а
+# остальные шаги возврата смотрят в комментарии next.config.ts и в
+# ARCHITECTURE.md, раздел 2.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 # Статический экспорт (output: "export" + basePath в next.config.ts) публикуется
 # как артефакт Pages из папки out/: https://cytuhep2018-design.github.io/TEREMOK-DOLGINOVO/
 # ВАЖНО: пока output/basePath закомментированы, npm run build не создаёт out/ —
-# ручной запуск упрётся в «No files were found with the provided path: out».
-# Перед деплоем включи экспорт (шаги 1-3 в комментарии выше).
+# деплой упрётся в «No files were found with the provided path: out».
+# Перед деплоем должен быть включён экспорт (шаги возврата в next.config.ts).
 permissions:
   contents: read
   pages: write

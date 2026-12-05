@@ -1,4 +1,3 @@
-import { cacheLife } from "next/cache";
 import { Footer } from "@/components/layout/Footer";
 import { Assortment } from "@/components/sections/Assortment";
 import { Craft } from "@/components/sections/Craft";
@@ -10,12 +9,15 @@ import { MorningTimeline } from "@/components/sections/MorningTimeline";
 /**
  * Год юридической строки подвала. Footer — клиентский компонент, а new Date()
  * внутри клиентского рендера Next считает нестабильным значением prerender,
- * поэтому год считаем на сервере и фиксируем кэшем на время сборки: в первом
- * же байте HTML он уже есть, и гидрация не мигает.
+ * поэтому год считаем на сервере и фиксируем на время сборки: в режиме
+ * экспорта (output: "export") вся страница пререндерится один раз на билде,
+ * так что значение уже «запечено» в первом байте HTML и гидрация не мигает.
+ *
+ * «use cache» + cacheLife здесь убраны: это фича cacheComponents, а он
+ * несовместим со статическим экспортом (см. комментарий в next.config.ts).
+ * При возврате в локальный dev-режим их возвращают вместе с cacheComponents.
  */
-async function buildYear(): Promise<number> {
-  "use cache";
-  cacheLife("max");
+function buildYear(): number {
   return new Date().getFullYear();
 }
 
@@ -25,8 +27,8 @@ async function buildYear(): Promise<number> {
  * бара и банкетного зала в конвейере больше нет: только хлеб, закваска,
  * сдоба, пироги и торты на заказ.
  */
-export default async function Page() {
-  const year = await buildYear();
+export default function Page() {
+  const year = buildYear();
 
   return (
     <main id="main">

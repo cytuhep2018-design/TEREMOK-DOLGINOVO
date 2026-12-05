@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cacheLife } from "next/cache";
 import { Cormorant_Garamond, Manrope, Unbounded } from "next/font/google";
 import "./globals.css";
 import { CursorGlow } from "@/components/layout/CursorGlow";
@@ -39,15 +38,16 @@ const showcase = BAKERY.hero;
 
 /**
  * Год и месяц для дат в разметке: new Date() в рендере Next считают
- * нестабильным значением prerender, поэтому дату фиксируем кэшем на время
- * сборки. На статус работы она не влияет — сезон считают часы браузера, а в
- * JSON-LD оба режима лежат полными границами периода, и поисковик сам берёт
- * тот интервал, который действует сегодня.
+ * нестабильным значением prerender, поэтому дату фиксирует сервер — на
+ * output: "export" вся страница пререндерится один раз на билде, и значение
+ * остаётся постоянным для всего деплоя. На статус работы она не влияет —
+ * сезон считают часы браузера, а в JSON-LD оба режима лежат полными границами
+ * периода, и поисковик сам берёт тот интервал, который действует сегодня.
+ *
+ * «use cache» + cacheLife здесь убраны: они требуют cacheComponents, который
+ * несовместим со статическим экспортом (см. next.config.ts).
  */
-async function buildDateAnchor(): Promise<{ year: number; month: number }> {
-  "use cache";
-  cacheLife("max");
-
+function buildDateAnchor(): { year: number; month: number } {
   const now = new Date();
   return { year: now.getFullYear(), month: now.getMonth() + 1 };
 }
@@ -96,8 +96,8 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const { year, month } = await buildDateAnchor();
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  const { year, month } = buildDateAnchor();
 
   return (
     <html
