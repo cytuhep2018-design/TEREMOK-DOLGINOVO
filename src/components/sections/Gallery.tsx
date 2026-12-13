@@ -41,7 +41,7 @@ import type { GalleryFilterId, GalleryImage } from "@/types/teremok";
 const COPY = SECTION_COPY.gallery;
 
 /** Кадров на первом экране ленты: остальные добираются кнопкой. */
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 12;
 
 /** Ссылка на карточку пекарни в Яндекс.Картах: там фото, отзывы и маршрут. */
 const YANDEX_ROUTE = BAKERY.routes.find((route) => route.provider === "yandex");

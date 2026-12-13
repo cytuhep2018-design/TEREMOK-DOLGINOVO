@@ -24,10 +24,12 @@ import { StatusNowOpen } from "@/components/ui/StatusNowOpen";
 import { Reveal } from "@/components/motion/Reveal";
 import { MagneticButton } from "@/components/motion/MagneticButton";
 import { useScrollTo } from "@/components/motion/LenisProvider";
-import { useOrder } from "@/components/sections/OrderModal";
 import { BAKERY, NAV_SECTIONS, SECTION_IDS } from "@/data/teremok";
 import { useNowStatus } from "@/lib/hooks/useNowStatus";
-import { hoursText } from "@/lib/utils";
+import { hoursText, pickPhone, toPhoneHref } from "@/lib/utils";
+
+/** Заказ принимается только звонком: форма заявки отключена. */
+const ORDER_PHONE_HREF = toPhoneHref(pickPhone(BAKERY.phones, "order").number);
 
 interface FooterProps {
   /**
@@ -41,7 +43,6 @@ interface FooterProps {
 /** Подвал: контакты, реквизиты, адрес с GPS, график и якоря по экранам. */
 export function Footer({ year }: FooterProps) {
   const { scrollToId, scrollToTop } = useScrollTo();
-  const { open: openOrder } = useOrder();
   const status = useNowStatus(BAKERY.seasons, BAKERY.timezone);
 
   return (
@@ -62,12 +63,12 @@ export function Footer({ year }: FooterProps) {
             <div className="flex flex-wrap items-center gap-4">
               <StatusNowOpen showClock />
               <MagneticButton
+                href={ORDER_PHONE_HREF}
                 size="sm"
                 variant="outline"
-                onClick={() => openOrder()}
-                ariaLabel="Открыть форму заявки в пекарню"
+                ariaLabel="Позвонить: +375 (29) 608-82-82"
               >
-                {BAKERY.ctaLabel}
+                Позвонить: +375 (29) 608-82-82
               </MagneticButton>
             </div>
           </div>
@@ -174,7 +175,7 @@ export function Footer({ year }: FooterProps) {
 
             <div className="flex flex-col gap-2 border-t border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] pt-4 text-sm text-[var(--wm-muted)]">
               <span className="font-semibold text-[var(--wm-ink)]">Как заказать</span>
-              <span>Торт, каравай или партию хлеба пишут в форме заявки — её открывает любая кнопка «Заказать».</span>
+              <span>Заказать торт, каравай или партию хлеба можно по телефонам пекарни с 08:00 до 20:00.</span>
               <span>Дежурную партию можно отложить по телефону: назовут время, пока она ещё тёплая.</span>
             </div>
           </Reveal>

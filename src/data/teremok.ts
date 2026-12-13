@@ -446,7 +446,7 @@ export const CATEGORIES: ProductCategory[] = [
     ],
     note: "Хлеб режем и на бумагу, и в пакет — скажите на кассе, как удобнее.",
     scenario: "batch",
-    ctaLabel: "Заказать партию хлеба",
+    ctaLabel: "Заказать партию хлеба по телефону",
   },
   {
     id: "pastry",
@@ -467,7 +467,7 @@ export const CATEGORIES: ProductCategory[] = [
     ],
     note: "Пироги режем на порции: берите кусок на дорогу или целый — на семейный стол.",
     scenario: "batch",
-    ctaLabel: "Заказать пироги",
+    ctaLabel: "Заказать пироги по телефону",
   },
   {
     id: "cakes",
@@ -488,7 +488,7 @@ export const CATEGORIES: ProductCategory[] = [
     ],
     note: "Заказ принимаем минимум за сутки, в разгар праздников — за 2–3 дня.",
     scenario: "cake",
-    ctaLabel: "Заказать торт",
+    ctaLabel: "Заказать торт по телефону",
   },
   {
     id: "morning",
@@ -509,7 +509,7 @@ export const CATEGORIES: ProductCategory[] = [
     ],
     note: "Горячая сдоба на полках с открытия и всё утро: в печь её сажают затемно, к 10:00 выпечка закончена.",
     scenario: "question",
-    ctaLabel: "Уточнить наличие",
+    ctaLabel: "Уточнить наличие по телефону",
   },
 ];
 
@@ -1015,7 +1015,7 @@ export const SECTION_COPY = {
       "Витрина «Теремка» собрана из того, что пекут здесь же: хлеб на закваске, сдоба и пироги с начинками, торты на заказ и кофе к ним. Наведите на карточку — она наклонится к курсору, как противень к печи.",
     itemsLabel: "Что печём",
     noteLabel: "Кстати",
-    openLabel: "Заказать",
+    openLabel: "Позвонить: +375 (29) 608-82-82",
   },
   morning: {
     index: "03",

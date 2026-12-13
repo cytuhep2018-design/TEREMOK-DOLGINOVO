@@ -7,8 +7,8 @@
  * Здесь всё, чтобы доехать и позвонить: адрес с фактическими реквизитами,
  * GPS-координаты и Plus Code (копируются в буфер одним нажатием), короткие
  * ссылки на карточку в Яндекс.Картах и Google Maps, график работы в виде
- * семи суточных полос с отметкой «сейчас», переключатель сезонных режимов,
- * телефоны и четыре кнопки заявки.
+ * семи суточных полос с отметкой «сейчас», переключатель сезонных режимов
+ * и прямые телефоны пекарни (форма заявки отключена — заказ только звонком).
  *
  * Сегодняшний день, текущая минута и активный сезон приходят из внешнего
  * стора часов (useNowStatus): на сервере снапшот null, поэтому полоски
@@ -21,11 +21,9 @@ import { useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { Navigation } from "lucide-react";
-import { MagneticButton } from "@/components/motion/MagneticButton";
 import { Parallax } from "@/components/motion/Parallax";
 import { Reveal } from "@/components/motion/Reveal";
 import { GeoCopy } from "@/components/sections/GeoCopy";
-import { useOrder } from "@/components/sections/OrderModal";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Icon } from "@/components/ui/Icon";
 import { PhoneLink } from "@/components/ui/PhoneLink";
@@ -34,7 +32,6 @@ import { StatusNowOpen } from "@/components/ui/StatusNowOpen";
 import {
   BAKERY,
   DEFAULT_SEASON_ID,
-  ORDER_OPTION_BY_ID,
   SECTION_COPY,
   SECTION_IDS,
   SEASON_BY_ID,
@@ -65,7 +62,6 @@ function entryForDay(schedule: Schedule, dayIndex: number): ScheduleEntry | null
 export function Location() {
   const [pickedSeasonId, setPickedSeasonId] = useState<SeasonId | null>(null);
   const status = useNowStatus(BAKERY.seasons, BAKERY.timezone);
-  const { open } = useOrder();
 
   /*
    * Сезон на экране: выбранный вручную, иначе активный по часам, иначе первый
@@ -478,55 +474,6 @@ export function Location() {
                 ))}
               </div>
             </div>
-          </Reveal>
-
-          {/* Заявка: четыре сценария из формы — торты, караваи, партии, вопрос. */}
-          <Reveal from="up" delay={0.18}>
-            <GlassPanel radius="2xl" glowEdge className="flex flex-col gap-5 p-6">
-              <span className="flex items-center gap-3">
-                <Icon name="cake-slice" className="size-5 text-[var(--wm-accent)]" />
-                <span className="text-[0.62rem] tracking-[0.24em] text-[var(--wm-muted)] uppercase">
-                  {COPY.bookingLabel}
-                </span>
-              </span>
-
-              <p className="text-sm leading-relaxed text-[var(--wm-muted)]">
-                {COPY.bookingText}
-              </p>
-
-              <div className="flex flex-wrap gap-3">
-                <MagneticButton
-                  onClick={() => open("cake")}
-                  iconLeft={<Icon name={ORDER_OPTION_BY_ID.cake.icon} className="size-4" />}
-                >
-                  {COPY.bookingCakeCta}
-                </MagneticButton>
-
-                <MagneticButton
-                  variant="outline"
-                  onClick={() => open("karavai")}
-                  iconLeft={<Icon name={ORDER_OPTION_BY_ID.karavai.icon} className="size-4" />}
-                >
-                  {COPY.bookingKaravaiCta}
-                </MagneticButton>
-
-                <MagneticButton
-                  variant="outline"
-                  onClick={() => open("batch")}
-                  iconLeft={<Icon name={ORDER_OPTION_BY_ID.batch.icon} className="size-4" />}
-                >
-                  {COPY.bookingBatchCta}
-                </MagneticButton>
-
-                <MagneticButton
-                  variant="ghost"
-                  onClick={() => open("question")}
-                  iconLeft={<Icon name={ORDER_OPTION_BY_ID.question.icon} className="size-4" />}
-                >
-                  {COPY.bookingCta}
-                </MagneticButton>
-              </div>
-            </GlassPanel>
           </Reveal>
         </div>
       </div>

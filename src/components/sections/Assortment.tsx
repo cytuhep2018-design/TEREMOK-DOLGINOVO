@@ -6,8 +6,8 @@
  * ══════════════════════════════════════════════════════════════════════════
  * Хлеб на закваске, сдоба и пироги, торты на заказ и утренний кофе. Карточка
  * корзины наклоняется к курсору (TiltCard) и бликует — как противень, подставленный
- * к жерлу печи. Кнопка корзины открывает заявку нужным сценарием: «Заказать торт»
- * ведёт к сценарию cake, «Заказать партию хлеба» — к batch.
+ * к жерлу печи. Кнопки заказа ведут на прямой звонок в пекарню: форма заявки
+ * отключена, заказ принимается только по телефону +375 (29) 608-82-82.
  *
  * Цен и корзины на сайте нет — это визитка: вместо цены список того, что
  * печём, и примечание о партиях и свежести.
@@ -15,28 +15,25 @@
  */
 
 import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
 import { MagneticButton } from "@/components/motion/MagneticButton";
 import { Reveal } from "@/components/motion/Reveal";
 import { TiltCard } from "@/components/motion/TiltCard";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Icon } from "@/components/ui/Icon";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { useOrder } from "@/components/sections/OrderModal";
 import {
   CATEGORIES,
-  DEFAULT_ORDER_SCENARIO,
-  ORDER_OPTION_BY_ID,
   SECTION_COPY,
   SECTION_IDS,
 } from "@/data/teremok";
 
 const COPY = SECTION_COPY.assortment;
 
+/** Прямой телефонный канал заказов: все кнопки карточек звонят сюда. */
+const ORDER_PHONE_HREF = "tel:+375296088282";
+
 /** Экран ассортимента: четыре корзины выпечки с реальными кадрами витрины. */
 export function Assortment() {
-  const { open } = useOrder();
-
   return (
     <section
       id={SECTION_IDS.assortment}
@@ -51,10 +48,10 @@ export function Assortment() {
             description={COPY.description}
             aside={
               <MagneticButton
-                onClick={() => open(DEFAULT_ORDER_SCENARIO)}
+                href={ORDER_PHONE_HREF}
                 strength={18}
-                iconLeft={<Icon name={ORDER_OPTION_BY_ID[DEFAULT_ORDER_SCENARIO].icon} className="size-4" />}
-                iconRight={<ArrowUpRight className="size-4" aria-hidden="true" />}
+                iconLeft={<Icon name="cake-slice" className="size-4" />}
+                ariaLabel={`Позвонить: +375 (29) 608-82-82`}
               >
                 {COPY.openLabel}
               </MagneticButton>
@@ -148,14 +145,14 @@ export function Assortment() {
                   </p>
 
                   <MagneticButton
-                    onClick={() => open(category.scenario)}
+                    href={ORDER_PHONE_HREF}
                     variant="outline"
                     size="sm"
                     strength={16}
                     className="w-full sm:w-fit"
-                    iconRight={<ArrowUpRight className="size-4" aria-hidden="true" />}
+                    ariaLabel={`Заказать по телефону: +375 (29) 608-82-82`}
                   >
-                    {category.ctaLabel}
+                    {category.ctaLabel} · +375 (29) 608-82-82
                   </MagneticButton>
                 </GlassPanel>
               </TiltCard>

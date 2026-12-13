@@ -17,8 +17,8 @@
  * Автолистание молчит при prefers-reduced-motion и когда курсор или фокус
  * внутри блока кадров. Первый кадр помечен priority: он и есть LCP.
  *
- * Заявка открывается через useOrder(): модалка живёт в layout, а первый экран
- * только говорит, какой сценарий нужен.
+ * Формы заявки на сайте нет: заказ принимается звонком по номеру пекарни,
+ * поэтому первый экран ведёт пользователя на tel:, а не в модалку.
  * ══════════════════════════════════════════════════════════════════════════
  */
 
@@ -39,13 +39,11 @@ import { Marquee } from "@/components/motion/Marquee";
 import { Reveal } from "@/components/motion/Reveal";
 import { SplitText } from "@/components/motion/SplitText";
 import { useScrollTo } from "@/components/motion/LenisProvider";
-import { useOrder } from "@/components/sections/OrderModal";
 import { Icon } from "@/components/ui/Icon";
 import { Kicker } from "@/components/ui/Kicker";
 import { StatusNowOpen } from "@/components/ui/StatusNowOpen";
 import {
   BAKERY,
-  DEFAULT_ORDER_SCENARIO,
   HERO_SHOTS,
   MARQUEE_WORDS,
   SECTION_COPY,
