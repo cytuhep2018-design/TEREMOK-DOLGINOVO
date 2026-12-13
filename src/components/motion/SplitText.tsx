@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { useMounted } from "@/lib/hooks/useMounted";
 import { cn } from "@/lib/utils";
 
 const MOTION_TAGS = {
@@ -28,6 +29,10 @@ interface SplitTextProps {
 /**
  * Кинетический заголовок: слова выезжают из-под маски, резкость
  * (blur → 0) нарастает. При prefers-reduced-motion — только кросс-фейд.
+ *
+ * Анимация стартует от mount, а не от пересечения с вьюпортом: заголовок
+ * первого экрана на узких экранах выше вьюпорта, и порог видимости он бы
+ * никогда не взял — слова остались бы в opacity: 0 навсегда.
  */
 export function SplitText({
   text,
@@ -40,6 +45,16 @@ export function SplitText({
   const reducedMotion = useReducedMotion();
   const Tag = MOTION_TAGS[as];
   const words = useMemo(() => text.split(" ").filter(Boolean), [text]);
+
+  /**
+   * Скрытое состояние включается только на клиенте. На сервере (и в
+   * статическом HTML) слова отдаются видимыми: инлайн-стиль opacity: 0,
+   * который framer-motion пишет при SSR, переживает гидрацию, и на медленном
+   * мобильном заголовок первого экрана оставался бы невидимым.
+   */
+  const mounted = useMounted();
+
+  const armed = animateOnMount && mounted;
 
   const container: Variants = {
     hidden: {},
@@ -65,7 +80,7 @@ export function SplitText({
 
   return (
     <Tag
-      initial={animateOnMount ? "hidden" : undefined}
+      initial={armed ? "hidden" : undefined}
       animate="visible"
       variants={container}
       className={cn("block", className)}

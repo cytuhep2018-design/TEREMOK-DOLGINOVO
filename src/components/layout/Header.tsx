@@ -111,7 +111,7 @@ export function Header() {
             <MagneticButton
               href={toPhoneHref(MAIN_PHONE.number)}
               size="sm"
-              className="hidden sm:inline-flex"
+              className="hidden md:inline-flex"
               ariaLabel={`Позвонить в пекарню: ${MAIN_PHONE.display}`}
               iconLeft={<CalendarClock className="size-4" aria-hidden="true" />}
             >

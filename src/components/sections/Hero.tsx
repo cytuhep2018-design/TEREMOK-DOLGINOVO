@@ -109,12 +109,12 @@ function HeroShowcase({
       onBlurCapture={() => setPaused(false)}
     >
       {/* Подпись над кадром: что сейчас на экране и сколько кадров всего. */}
-      <div className="flex items-center justify-between gap-4">
-        <span className="inline-flex items-center gap-2 text-[0.62rem] tracking-[0.26em] text-[var(--wm-muted)] uppercase">
-          <Icon name={active.icon} className="size-3.5 text-[var(--wm-accent)]" />
-          {SECTION_COPY.hero.previewHint}
+      <div className="flex items-start justify-between gap-4">
+        <span className="inline-flex min-w-0 items-center gap-2 text-[0.62rem] tracking-[0.26em] text-[var(--wm-muted)] uppercase">
+          <Icon name={active.icon} className="size-3.5 shrink-0 text-[var(--wm-accent)]" />
+          <span className="min-w-0 break-words">{SECTION_COPY.hero.previewHint}</span>
         </span>
-        <span className="num text-[0.62rem] tracking-[0.26em] text-[var(--wm-muted)]">
+        <span className="num shrink-0 text-[0.62rem] tracking-[0.26em] text-[var(--wm-muted)]">
           {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
         </span>
       </div>
@@ -315,10 +315,12 @@ export function Hero() {
               />
             </div>
 
-            <Reveal from="up" delay={0.6} className="flex min-w-0 flex-wrap items-center gap-3">
+            <Reveal from="up" delay={0.6} className="flex w-full min-w-0 flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
               <MagneticButton
                 href={toPhoneHref(pickPhone(BAKERY.phones, "order").number)}
                 strength={20}
+                fullWidth
+                className="w-full sm:w-auto"
                 iconLeft={<Icon name="cake-slice" className="size-4" />}
               >
                 {BAKERY.ctaLabel}
@@ -328,6 +330,8 @@ export function Hero() {
                 href={toPhoneHref(MAIN_PHONE.number)}
                 variant="outline"
                 strength={16}
+                fullWidth
+                className="w-full sm:w-auto"
                 iconLeft={<PhoneCall className="size-4" strokeWidth={1.9} aria-hidden="true" />}
                 ariaLabel={`${SECTION_COPY.hero.phoneLabel}: ${MAIN_PHONE.display}`}
               >
@@ -338,9 +342,9 @@ export function Hero() {
                 href={PRIMARY_ROUTE.href}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex items-center gap-2.5 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)] px-4 py-2.5 text-sm text-[var(--wm-muted)] transition-colors hover:border-[var(--wm-accent)] hover:text-[var(--wm-accent)]"
+                className="inline-flex w-full items-center justify-center gap-2.5 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)] px-4 py-2.5 text-sm text-[var(--wm-muted)] transition-colors hover:border-[var(--wm-accent)] hover:text-[var(--wm-accent)] sm:w-auto"
               >
-                <Navigation className="size-4" aria-hidden="true" />
+                <Navigation className="size-4 shrink-0" aria-hidden="true" />
                 {SECTION_COPY.hero.routeLabel}
               </a>
             </Reveal>
