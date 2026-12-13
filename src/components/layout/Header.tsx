@@ -20,6 +20,7 @@ import { useScrollTo } from "@/components/motion/LenisProvider";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { BAKERY, NAV_SECTIONS, SPY_SECTION_IDS } from "@/data/teremok";
 import { useActiveSection } from "@/lib/hooks/useActiveSection";
+import { useMounted } from "@/lib/hooks/useMounted";
 import { cn, pickPhone, toPhoneHref } from "@/lib/utils";
 
 const MAIN_PHONE = pickPhone(BAKERY.phones, "main");
@@ -33,6 +34,9 @@ export function Header() {
 
   const { scrollToId, scrollToTop } = useScrollTo();
   const activeSection = useActiveSection(SPY_SECTION_IDS);
+
+  /** Въезд шапки стартует только на клиенте: в статическом HTML она видима. */
+  const mounted = useMounted();
 
   const goAnchor = (anchor: string) => {
     if (!anchor) return;
@@ -48,7 +52,7 @@ export function Header() {
   return (
     <>
       <motion.header
-        initial={{ y: -80, opacity: 0 }}
+        initial={mounted ? { y: -80, opacity: 0 } : undefined}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
         className={cn(

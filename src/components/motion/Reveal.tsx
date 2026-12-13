@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { useMounted } from "@/lib/hooks/useMounted";
 import { cn } from "@/lib/utils";
 
 const DISTANCE = 42;
@@ -49,9 +50,20 @@ export function Reveal({
   const reducedMotion = useReducedMotion();
   const offset = OFFSETS[from];
 
-  const initial: Variants["hidden"] = reducedMotion
-    ? { opacity: 0 }
-    : { opacity: 0, filter: "blur(10px)", ...offset };
+  /**
+   * Скрытое состояние включается только на клиенте: инлайн-стиль opacity: 0,
+   * который framer-motion пишет при SSR из `initial`, переживает гидрацию, и
+   * блок (лента, мозаика, секция) мог остаться пустым навсегда. В статическом
+   * HTML содержимое отдаётся видимым — анимация въезда стартует после mount
+   * (см. правило в .clinerules).
+   */
+  const mounted = useMounted();
+
+  const initial: Variants["hidden"] | undefined = !mounted
+    ? undefined
+    : reducedMotion
+      ? { opacity: 0 }
+      : { opacity: 0, filter: "blur(10px)", ...offset };
 
   const visible: Variants["visible"] = reducedMotion
     ? { opacity: 1, transition: { duration: 0.4, delay } }

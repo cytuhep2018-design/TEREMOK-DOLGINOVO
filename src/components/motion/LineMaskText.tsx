@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { useMounted } from "@/lib/hooks/useMounted";
 import { cn } from "@/lib/utils";
 
 interface LineMaskTextProps {
@@ -25,6 +26,14 @@ export function LineMaskText({
 }: LineMaskTextProps) {
   const reducedMotion = useReducedMotion();
 
+  /**
+   * Скрытое состояние включается только на клиенте: инлайн-стиль opacity: 0,
+   * который framer-motion пишет при SSR из `initial`, переживает гидрацию, и
+   * текст оставался бы невидимым на медленном мобильном. В статическом HTML
+   * строки отдаются видимыми (см. правило в .clinerules).
+   */
+  const mounted = useMounted();
+
   const line: Variants = reducedMotion
     ? {
         hidden: { opacity: 0 },
@@ -47,7 +56,7 @@ export function LineMaskText({
       };
 
   const shared = {
-    initial: "hidden" as const,
+    initial: mounted ? ("hidden" as const) : undefined,
     animate: onScroll ? undefined : ("visible" as const),
     whileInView: onScroll ? ("visible" as const) : undefined,
     viewport: onScroll ? { once: true, amount: 0.4 } : undefined,
