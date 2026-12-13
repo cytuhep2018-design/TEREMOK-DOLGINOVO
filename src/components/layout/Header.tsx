@@ -17,7 +17,6 @@ import { CalendarClock, Menu, PhoneCall } from "lucide-react";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { MagneticButton } from "@/components/motion/MagneticButton";
 import { useScrollTo } from "@/components/motion/LenisProvider";
-import { useOrder } from "@/components/sections/OrderModal";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { BAKERY, NAV_SECTIONS, SPY_SECTION_IDS } from "@/data/teremok";
 import { useActiveSection } from "@/lib/hooks/useActiveSection";
@@ -34,7 +33,6 @@ export function Header() {
 
   const { scrollToId, scrollToTop } = useScrollTo();
   const activeSection = useActiveSection(SPY_SECTION_IDS);
-  const { open: openOrder } = useOrder();
 
   const goAnchor = (anchor: string) => {
     if (!anchor) return;
@@ -111,10 +109,10 @@ export function Header() {
             </a>
 
             <MagneticButton
-              onClick={() => openOrder()}
+              href={toPhoneHref(MAIN_PHONE.number)}
               size="sm"
               className="hidden sm:inline-flex"
-              ariaLabel="Открыть форму заявки в пекарню"
+              ariaLabel={`Позвонить в пекарню: ${MAIN_PHONE.display}`}
               iconLeft={<CalendarClock className="size-4" aria-hidden="true" />}
             >
               {BAKERY.ctaLabel}

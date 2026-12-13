@@ -7,10 +7,9 @@ import { BrandMark } from "@/components/ui/BrandMark";
 import { PhoneLink } from "@/components/ui/PhoneLink";
 import { StatusNowOpen } from "@/components/ui/StatusNowOpen";
 import { MagneticButton } from "@/components/motion/MagneticButton";
-import { useOrder } from "@/components/sections/OrderModal";
 import { useLockBodyScroll } from "@/lib/hooks/useLockBodyScroll";
 import { BAKERY, NAV_SECTIONS } from "@/data/teremok";
-import { cn } from "@/lib/utils";
+import { cn, pickPhone, toPhoneHref } from "@/lib/utils";
 import type { NavItem } from "@/types/teremok";
 
 interface MobileNavProps {
@@ -40,7 +39,6 @@ export function MobileNav({
   onSelectAnchor,
   items = NAV_SECTIONS,
 }: MobileNavProps) {
-  const { open: openOrder } = useOrder();
   const reducedMotion = useReducedMotion();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const firstLinkRef = useRef<HTMLButtonElement | null>(null);
@@ -140,11 +138,9 @@ export function MobileNav({
               <MagneticButton
                 fullWidth
                 size="sm"
-                onClick={() => {
-                  openOrder();
-                  onClose();
-                }}
-                ariaLabel="Открыть форму заявки в пекарню"
+                href={toPhoneHref(pickPhone(BAKERY.phones, "order").number)}
+                onClick={onClose}
+                ariaLabel={`Позвонить в пекарню: ${pickPhone(BAKERY.phones, "order").display}`}
               >
                 {BAKERY.ctaLabel}
               </MagneticButton>

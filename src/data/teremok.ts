@@ -95,7 +95,9 @@ export const BAKERY: BakeryInfo = {
   name: "ТЕРЕМОК",
   kind: "пекарня и кондитерская",
   legalName: "ООО «ГРЕС-плюс»",
-  legalAddress: "Республика Беларусь, 220036, г. Минск",
+  legalAddress:
+    "Республика Беларусь, 220036, г. Минск, Бетонный проезд 19а, офис 4",
+  unp: "19070678",
   actualAddress:
     "222424, Республика Беларусь, Минская область, Вилейский район, аг. Долгиново, ул. Советская, 2А",
   shortAddress: "аг. Долгиново, ул. Советская, 2А",
@@ -1054,6 +1056,7 @@ export const SECTION_COPY = {
     legalLabel: "Реквизиты",
     legalHint: "Выпечку готовит и продаёт это юрлицо",
     legalLegalAddressLabel: "Юридический адрес",
+    legalUnpLabel: "УНП",
     legalActualAddressLabel: "Фактический адрес",
     timezoneLabel: "Часовой пояс",
     timezoneHint: "Все графики на странице показаны по этому времени",

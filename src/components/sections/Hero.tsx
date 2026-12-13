@@ -239,9 +239,8 @@ function HeroShowcase({
   );
 }
 
-/** Первый экран: кадры витрины, статус работы, заявка, адрес и живые счётчики. */
+/** Первый экран: кадры витрины, статус работы, звонок-заказ, адрес и живые счётчики. */
 export function Hero() {
-  const { open } = useOrder();
   const { scrollToId } = useScrollTo();
   const reducedMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
@@ -320,7 +319,7 @@ export function Hero() {
 
             <Reveal from="up" delay={0.6} className="flex flex-wrap items-center gap-3">
               <MagneticButton
-                onClick={() => open(DEFAULT_ORDER_SCENARIO)}
+                href={toPhoneHref(pickPhone(BAKERY.phones, "order").number)}
                 strength={20}
                 iconLeft={<Icon name="cake-slice" className="size-4" />}
               >

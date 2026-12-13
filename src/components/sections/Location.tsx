@@ -196,6 +196,10 @@ export function Location() {
                   <span className="text-[var(--wm-ink)]">{BAKERY.legalAddress}</span>
                 </span>
                 <span>
+                  {COPY.legalUnpLabel}:{" "}
+                  <span className="text-[var(--wm-ink)]">{BAKERY.unp}</span>
+                </span>
+                <span>
                   {COPY.legalActualAddressLabel}:{" "}
                   <span className="text-[var(--wm-ink)]">{BAKERY.actualAddress}</span>
                 </span>

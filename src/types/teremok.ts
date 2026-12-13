@@ -270,6 +270,8 @@ export interface BakeryInfo {
   kind: string;
   legalName: string;
   legalAddress: string;
+  /** УНП юрлица ООО «ГРЕС-плюс» — показывается в реквизитах и подвале. */
+  unp: string;
   actualAddress: string;
   /** Короткий адрес для шапок и подписей: «аг. Долгиново, ул. Советская, 2А». */
   shortAddress: string;

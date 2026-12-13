@@ -221,7 +221,8 @@ export function Footer({ year }: FooterProps) {
           <div className="flex flex-col gap-2">
             <BrandMark withWordmark={false} className="gap-2" />
             <p className="max-w-xl leading-relaxed">
-              {BAKERY.legalName} · юр. адрес: {BAKERY.legalAddress} · фактический адрес:{" "}
+              {BAKERY.legalName} · УНП {BAKERY.unp} · юр. адрес:{" "}
+              {BAKERY.legalAddress} · фактический адрес:{" "}
               {BAKERY.actualAddress}
             </p>
           </div>
