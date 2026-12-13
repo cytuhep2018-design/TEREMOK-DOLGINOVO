@@ -120,7 +120,7 @@ export function MobileNav({
                     <span className="num text-xs text-[var(--wm-muted)]">
                       {String(index + 1).padStart(2, "0")}
                     </span>
-                    <span className="font-display text-2xl font-bold tracking-tight">
+                    <span className="min-w-0 font-display text-xl font-bold tracking-tight break-words sm:text-2xl">
                       {section.label}
                     </span>
                   </span>
@@ -132,7 +132,7 @@ export function MobileNav({
               ))}
             </nav>
 
-            <div className="flex flex-col gap-4 pb-2">
+            <div className="flex flex-col gap-4 pb-2 break-words">
               <StatusNowOpen size="sm" showClock />
 
               <MagneticButton

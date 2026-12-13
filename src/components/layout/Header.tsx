@@ -58,12 +58,12 @@ export function Header() {
             : "border-b border-transparent bg-transparent",
         )}
       >
-        <div className="mx-auto flex h-[var(--header-height)] w-full max-w-[1480px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex h-[var(--header-height)] w-full max-w-[1480px] items-center justify-between gap-3 overflow-hidden px-3 sm:gap-6 sm:px-6 lg:px-10">
           <button
             type="button"
             onClick={goTop}
             aria-label={`${BAKERY.name} — в начало страницы`}
-            className="flex items-center"
+            className="flex min-w-0 items-center"
           >
             <BrandMark subtitle={BAKERY.shortAddress} />
           </button>
@@ -98,7 +98,7 @@ export function Header() {
             })}
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <a
               href={toPhoneHref(MAIN_PHONE.number)}
               aria-label={`Позвонить: ${MAIN_PHONE.display}`}

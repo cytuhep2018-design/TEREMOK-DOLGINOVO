@@ -83,7 +83,7 @@ export function MagneticButton({
   const content = (
     <>
       {iconLeft ? <span className="flex shrink-0 items-center">{iconLeft}</span> : null}
-      <span className="relative z-10 truncate">{children}</span>
+      <span className="relative z-10 min-w-0 break-words">{children}</span>
       {iconRight ? <span className="flex shrink-0 items-center">{iconRight}</span> : null}
     </>
   );

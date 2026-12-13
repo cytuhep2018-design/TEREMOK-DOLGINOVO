@@ -139,6 +139,14 @@ html {
      * а контент «дёргивался» бы при открытии модалок.
      */
     scrollbar-gutter: stable;
+    /*
+     * Этап 2 — мобильная вёрстка 360px–430px: жёсткий запрет горизонтальной
+     * прокрутки на уровне документа. overflow-x: clip (в отличие от hidden)
+     * не создаёт новый скролл-контейнер и не ломает position: sticky / Lenis,
+     * а max-width: 100% не даёт html «разъехаться» из-за широкой вложенности.
+     */
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   body {
@@ -146,7 +154,9 @@ html {
     background-color: var(--wm-bg);
     color: var(--wm-ink);
     font-family: var(--font-sans);
-    overflow-x: hidden;
+    /* Этап 2: clip вместо hidden — без скрытого скролл-контейнера на body. */
+    overflow-x: clip;
+    max-width: 100%;
     transition: background-color 720ms var(--ease-out-expo);
   }
 

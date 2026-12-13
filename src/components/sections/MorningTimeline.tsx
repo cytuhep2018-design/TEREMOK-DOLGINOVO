@@ -215,7 +215,7 @@ export function MorningTimeline() {
                       ) : null}
                     </div>
 
-                    <h3 className="text-lg leading-snug font-semibold text-[var(--wm-ink)]">
+                    <h3 className="min-w-0 break-words hyphens-auto text-lg leading-snug font-semibold text-[var(--wm-ink)]">
                       {step.title}
                     </h3>
                     <p className="text-[0.95rem] leading-relaxed text-[var(--wm-muted)]">

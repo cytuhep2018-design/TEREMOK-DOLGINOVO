@@ -104,7 +104,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ru"
       className={`${unbounded.variable} ${manrope.variable} ${cormorant.variable} h-full antialiased`}
     >
-      <body className="relative flex min-h-full flex-col overflow-x-clip bg-[var(--wm-bg)] text-[var(--wm-ink)]">
+      <body className="relative flex min-h-full max-w-full flex-col overflow-x-clip bg-[var(--wm-bg)] text-[var(--wm-ink)]">
         <LenisProvider>
           <a
             href="#main"

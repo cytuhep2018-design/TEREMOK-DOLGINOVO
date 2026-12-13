@@ -286,10 +286,10 @@ export function Hero() {
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_78%_at_14%_8%,color-mix(in_oklab,var(--wm-accent)_18%,transparent),transparent_58%)]"
       />
 
-      <div className="mx-auto flex w-full max-w-[1480px] flex-1 flex-col justify-between gap-12 px-4 pt-10 pb-8 sm:px-6 lg:px-10 lg:pt-14">
+      <div className="mx-auto flex w-full max-w-[1480px] flex-1 flex-col justify-between gap-12 overflow-hidden px-4 pt-10 pb-8 sm:px-6 lg:px-10 lg:pt-14">
         <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
           {/* Слово о пекарне: заголовок, лид, заявка, телефон и маршрут. */}
-          <div className="flex flex-col gap-9">
+          <div className="flex min-w-0 flex-col gap-9 break-words">
             <Reveal from="up" className="flex flex-wrap items-center gap-4">
               <Kicker index={SECTION_COPY.hero.kickerIndex}>
                 {`${BAKERY.kind} · ${BAKERY.shortAddress}`}
@@ -306,7 +306,7 @@ export function Hero() {
                 text={BAKERY.tagline}
                 delay={0.08}
                 stagger={0.055}
-                className="max-w-[20ch] text-[clamp(2.35rem,6.2vw,4.8rem)] leading-[0.98] font-extrabold tracking-[-0.015em]"
+                className="max-w-[20ch] text-[clamp(1.9rem,9vw,4.8rem)] leading-[1.02] font-extrabold tracking-[-0.015em] break-words sm:leading-[0.98]"
               />
               <LineMaskText
                 lines={LEAD_LINES}
@@ -315,7 +315,7 @@ export function Hero() {
               />
             </div>
 
-            <Reveal from="up" delay={0.6} className="flex flex-wrap items-center gap-3">
+            <Reveal from="up" delay={0.6} className="flex min-w-0 flex-wrap items-center gap-3">
               <MagneticButton
                 href={toPhoneHref(pickPhone(BAKERY.phones, "order").number)}
                 strength={20}

@@ -267,7 +267,7 @@ export function Location() {
                         onClick={() => setPickedSeasonId(id)}
                         title={item.periodLabel}
                         className={cn(
-                          "flex min-w-[13rem] flex-1 flex-col gap-1.5 rounded-2xl border p-4 text-left transition-colors duration-300",
+                          "flex min-w-0 flex-1 flex-col gap-1.5 rounded-2xl border p-4 text-left transition-colors duration-300 sm:min-w-[13rem]",
                           isShown
                             ? "border-[var(--wm-accent)] bg-[var(--wm-accent-soft)]"
                             : "border-[color-mix(in_oklab,var(--wm-ink)_12%,transparent)] hover:border-[color-mix(in_oklab,var(--wm-accent)_45%,transparent)]",
@@ -290,7 +290,7 @@ export function Location() {
                         <span className="text-sm font-semibold text-[var(--wm-ink)]">
                           {item.title}
                         </span>
-                        <span className="num text-xs whitespace-nowrap text-[var(--wm-muted)]">
+                        <span className="num text-xs break-words text-[var(--wm-muted)]">
                           {scheduleSummary(item.schedule)}
                         </span>
                       </button>
@@ -325,7 +325,7 @@ export function Location() {
                       key={day}
                       aria-label={`${day}: ${entry ? hoursText(entry) : COPY.closedLabel}`}
                       className={cn(
-                        "grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-1.5 transition-colors duration-500",
+                        "grid grid-cols-[minmax(0,3rem)_minmax(0,1fr)_auto] items-center gap-2 rounded-xl px-2 py-1.5 transition-colors duration-500 sm:gap-3",
                         isToday && "bg-[color-mix(in_oklab,var(--wm-accent)_10%,transparent)]",
                       )}
                     >
@@ -369,7 +369,7 @@ export function Location() {
                         ) : null}
                       </span>
 
-                      <span className="num text-xs whitespace-nowrap text-[var(--wm-muted)]">
+                      <span className="num text-xs break-words text-[var(--wm-muted)]">
                         {entry ? hoursText(entry) : COPY.closedLabel}
                       </span>
                     </li>
@@ -380,7 +380,7 @@ export function Location() {
               {/* Ось суток: каждая полоса — это целые сутки от 00:00 до 24:00. */}
               <span
                 aria-hidden="true"
-                className="flex items-center justify-between pl-[3.75rem] text-[0.6rem] tracking-[0.18em] text-[var(--wm-muted)] uppercase"
+                className="flex items-center justify-between gap-1 pl-[3.75rem] text-[0.6rem] tracking-[0.18em] text-[var(--wm-muted)] uppercase"
               >
                 {COPY.axisLabel.map((tick) => (
                   <span key={tick} className="num">

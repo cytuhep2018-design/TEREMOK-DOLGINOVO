@@ -30,7 +30,10 @@ export function buttonVariants({
   size = "md",
 }: { variant?: ButtonVariant; size?: ButtonSize } = {}): string {
   return cn(
-    "group relative inline-flex items-center justify-center rounded-full font-medium tracking-[0.01em] whitespace-nowrap transition-all duration-300 select-none",
+    "group relative inline-flex max-w-full items-center justify-center rounded-full font-medium tracking-[0.01em transition-all duration-300 select-none",
+    /* На узких экранах (360px) подпись кнопки переносится и не вылезает за
+       вьюпорт; nowrap возвращаем от sm, где места хватает. */
+    "whitespace-normal break-words text-balance sm:whitespace-nowrap",
     "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--wm-accent)]",
     "disabled:pointer-events-none disabled:opacity-40",
     VARIANTS[variant],
@@ -76,7 +79,7 @@ export function Button(props: LinkProps | PlainProps) {
   const content = (
     <>
       {leading ? <span className="flex shrink-0 items-center">{leading}</span> : null}
-      <span className="truncate">{children}</span>
+      <span className="min-w-0 break-words">{children}</span>
       {trailing ? <span className="flex shrink-0 items-center">{trailing}</span> : null}
     </>
   );

@@ -109,7 +109,7 @@ export function Assortment() {
                     <span className="text-[0.62rem] font-semibold tracking-[0.24em] text-[var(--wm-accent)] uppercase">
                       {category.name}
                     </span>
-                    <h3 className="font-display text-[1.55rem] leading-tight font-semibold text-[var(--wm-ink)] sm:text-[1.8rem]">
+                    <h3 className="min-w-0 font-display text-[1.4rem] leading-tight font-semibold break-words hyphens-auto text-[var(--wm-ink)] sm:text-[1.8rem]">
                       {category.headline}
                     </h3>
                     <p className="text-[0.96rem] leading-relaxed text-[var(--wm-muted)]">
@@ -149,6 +149,7 @@ export function Assortment() {
                     variant="outline"
                     size="sm"
                     strength={16}
+                    fullWidth
                     className="w-full sm:w-fit"
                     ariaLabel={`Заказать по телефону: +375 (29) 608-82-82`}
                   >

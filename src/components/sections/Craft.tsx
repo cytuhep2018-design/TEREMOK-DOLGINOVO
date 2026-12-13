@@ -99,14 +99,14 @@ export function Craft() {
                   {CRAFT_SHOWCASE.caption}
                 </span>
               </div>
-              <figcaption className="text-sm leading-relaxed text-[var(--wm-muted)]">
+              <figcaption className="min-w-0 text-sm leading-relaxed break-words hyphens-auto text-[var(--wm-muted)]">
                 {CRAFT_SHOWCASE.note}
               </figcaption>
             </figure>
 
             <figure className="flex flex-col gap-4 rounded-[1.6rem] border border-[color-mix(in_oklab,var(--wm-accent)_28%,transparent)] bg-[var(--wm-accent-soft)] p-6">
               <Icon name="quote" className="size-6 text-[var(--wm-accent)]" />
-              <blockquote className="font-display text-[1.35rem] leading-snug font-medium text-[var(--wm-ink)] sm:text-[1.5rem]">
+              <blockquote className="min-w-0 font-display text-[1.25rem] leading-snug font-medium break-words hyphens-auto text-[var(--wm-ink)] sm:text-[1.5rem]">
                 {CRAFT_QUOTE.text}
               </blockquote>
               <figcaption className="text-[0.62rem] tracking-[0.24em] text-[var(--wm-muted)] uppercase">
@@ -175,7 +175,7 @@ export function Craft() {
                     ) : null}
                   </div>
 
-                  <h3 className="font-display text-2xl leading-tight font-semibold text-[var(--wm-ink)] sm:text-[1.75rem]">
+                  <h3 className="min-w-0 font-display text-[1.4rem] leading-tight font-semibold break-words hyphens-auto text-[var(--wm-ink)] sm:text-[1.75rem]">
                     {pillar.title}
                   </h3>
                   <p className="text-[0.98rem] leading-relaxed text-[var(--wm-muted)]">

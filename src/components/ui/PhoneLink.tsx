@@ -24,7 +24,7 @@ export function PhoneLink({
       <a
         href={href}
         className={cn(
-          "num font-medium whitespace-nowrap text-[var(--wm-ink)] underline-offset-4 transition-colors hover:text-[var(--wm-accent)] hover:underline",
+          "num font-medium text-[var(--wm-ink)] underline-offset-4 transition-colors hover:text-[var(--wm-accent)] hover:underline",
           className,
         )}
       >
@@ -61,7 +61,7 @@ export function PhoneLink({
         <Icon name={channel.icon} className="size-4.5" />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="num text-lg leading-tight font-semibold text-[var(--wm-ink)]">
+        <span className="num text-lg leading-tight font-semibold break-words text-[var(--wm-ink)]">
           {channel.display}
         </span>
         <span className="text-xs tracking-[0.06em] text-[var(--wm-muted)] uppercase">

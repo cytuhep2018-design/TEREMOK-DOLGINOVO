@@ -54,7 +54,7 @@ export function Footer({ year }: FooterProps) {
         <Reveal className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-6">
             <Kicker index="06">Контакты пекарни</Kicker>
-            <h2 className="max-w-xl text-3xl leading-[1.08] font-extrabold sm:text-4xl lg:text-5xl">
+            <h2 className="max-w-xl min-w-0 text-[1.75rem] leading-[1.08] font-extrabold break-words hyphens-auto sm:text-4xl lg:text-5xl">
               Заходите на запах хлеба — остальное подскажем по телефону
             </h2>
             <p className="max-w-lg text-base leading-relaxed text-[var(--wm-muted)]">
@@ -221,10 +221,10 @@ export function Footer({ year }: FooterProps) {
         <div className="flex flex-col gap-6 border-t border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] pt-8 text-sm text-[var(--wm-muted)] lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-2">
             <BrandMark withWordmark={false} className="gap-2" />
-            <p className="max-w-xl leading-relaxed">
+            <p className="max-w-xl leading-relaxed break-words hyphens-auto">
               {BAKERY.legalName} · УНП {BAKERY.unp} · юр. адрес:{" "}
-              {BAKERY.legalAddress} · фактический адрес:{" "}
-              {BAKERY.actualAddress}
+              <span className="break-words">{BAKERY.legalAddress}</span> · фактический адрес:{" "}
+              <span className="break-words">{BAKERY.actualAddress}</span>
             </p>
           </div>
 

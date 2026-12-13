@@ -40,7 +40,7 @@ export function SectionHeading({
         {kicker ? <Kicker index={kickerIndex}>{kicker}</Kicker> : null}
         <Tag
           className={cn(
-            "max-w-3xl text-3xl leading-[1.06] font-extrabold sm:text-4xl lg:text-5xl",
+            "max-w-3xl min-w-0 text-[1.75rem] leading-[1.08] font-extrabold break-words hyphens-auto sm:text-4xl lg:text-5xl",
             titleClassName,
           )}
         >
