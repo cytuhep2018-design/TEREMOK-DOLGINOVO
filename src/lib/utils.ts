@@ -1,3 +1,4 @@
+import { BAKERY } from "@/data/teremok";
 import type { PhoneChannel, Schedule, SeasonId, SeasonSchedule } from "@/types/teremok";
 
 /**
@@ -50,7 +51,23 @@ export function pickPhone(
   return found;
 }
 
-/** Ссылка на маршрут с координатами пекарни в query (fallback, если короткая ссылка недоступна). */
+/**
+ * Время открытия витрины по первому графику сезона, который показывают до
+ * первой сверки с клиентскими часами: «08:00». Его отдаёт серверный HTML в
+ * бейдже статуса и в шкале графика, поэтому страница никогда не стартует с
+ * «--:--» или «Уточняем статус» — эти строки видны только до гидрации JS.
+ */
+export const DEFAULT_OPENING_TIME: string =
+  BAKERY.seasons[0]?.schedule.entries.find((entry) => entry.open)?.open ?? "08:00";
+
+/**
+ * Фолбэк-подпись статуса работы для статического HTML: «Режим работы: с 08:00».
+ * Час берут из графика, а не хардкодят, — часы правят только в `BAKERY.seasons`.
+ */
+export const FALLBACK_STATUS_LABEL: string = `Режим работы: с ${DEFAULT_OPENING_TIME}`;
+
+/**
+ * Ссылка на маршрут с координатами пекарни в query (fallback, если короткая ссылка недоступна). */
 export function routeWithGeo(href: string, geo: { lat: number; lng: number }): string {
   return `${href}?z=17&ll=${geo.lng}%2C${geo.lat}&l=map`;
 }

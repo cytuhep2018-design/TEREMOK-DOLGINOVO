@@ -29,6 +29,7 @@ import { Icon } from "@/components/ui/Icon";
 import { PhoneLink } from "@/components/ui/PhoneLink";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StatusNowOpen } from "@/components/ui/StatusNowOpen";
+import { onMetrikaLinkClick } from "@/lib/metrika";
 import {
   BAKERY,
   DEFAULT_SEASON_ID,
@@ -157,6 +158,7 @@ export function Location() {
                     <a
                       key={route.provider}
                       href={route.href}
+                      onClick={() => onMetrikaLinkClick("click_map")}
                       target="_blank"
                       rel="noreferrer noopener"
                       className="inline-flex items-center gap-2.5 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_16%,transparent)] px-4 py-2.5 text-sm text-[var(--wm-ink)] transition-colors hover:border-[var(--wm-accent)] hover:text-[var(--wm-accent)]"

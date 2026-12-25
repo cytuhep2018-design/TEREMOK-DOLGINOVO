@@ -31,7 +31,7 @@ export default function Page() {
   const year = buildYear();
 
   return (
-    <main id="main">
+    <main id="main" className="pb-24 md:pb-0">
       <Hero />
       <Craft />
       <Assortment />

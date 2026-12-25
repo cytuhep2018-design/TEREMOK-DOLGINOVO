@@ -167,7 +167,12 @@ export function Gallery() {
                   key={image.id}
                   layout
                   type="button"
-                  onClick={() => setActiveId(image.id)}
+                  onClick={() => {
+                    // На мобильном панель звонка перекрывает нижний край кадра —
+                    // снимаем её, пока открыт лайтбокс, и возвращаем при закрытии.
+                    document.documentElement.dataset.lightbox = "open";
+                    setActiveId(image.id);
+                  }}
                   aria-label={`${COPY.openLabel}: ${image.alt}`}
                   initial={{ opacity: 0, scale: 0.94 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -235,7 +240,10 @@ export function Gallery() {
         <Lightbox
           photos={photos}
           activeId={activeId}
-          onClose={() => setActiveId(null)}
+          onClose={() => {
+            delete document.documentElement.dataset.lightbox;
+            setActiveId(null);
+          }}
           onNavigate={setActiveId}
           layoutNamespace="gallery"
           title={COPY.lightboxTitle}

@@ -1,4 +1,7 @@
+"use client";
+
 import { Icon } from "@/components/ui/Icon";
+import { onMetrikaLinkClick } from "@/lib/metrika";
 import { cn, toPhoneHref } from "@/lib/utils";
 import type { PhoneChannel } from "@/types/teremok";
 
@@ -23,6 +26,7 @@ export function PhoneLink({
     return (
       <a
         href={href}
+        onClick={() => onMetrikaLinkClick("click_phone")}
         className={cn(
           "num font-medium text-[var(--wm-ink)] underline-offset-4 transition-colors hover:text-[var(--wm-accent)] hover:underline",
           className,
@@ -37,6 +41,7 @@ export function PhoneLink({
     return (
       <a
         href={href}
+        onClick={() => onMetrikaLinkClick("click_phone")}
         aria-label={`${channel.label}: ${channel.display}`}
         className={cn(
           "inline-flex items-center gap-2 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)] px-3 py-2 text-sm text-[var(--wm-muted)] transition-colors hover:border-[var(--wm-accent)] hover:text-[var(--wm-accent)]",
@@ -52,6 +57,7 @@ export function PhoneLink({
   return (
     <a
       href={href}
+      onClick={() => onMetrikaLinkClick("click_phone")}
       className={cn(
         "group flex items-start gap-4 rounded-2xl p-3 transition-colors duration-300 hover:bg-[color-mix(in_oklab,var(--wm-ink)_6%,transparent)]",
         className,

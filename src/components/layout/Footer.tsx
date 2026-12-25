@@ -26,6 +26,7 @@ import { MagneticButton } from "@/components/motion/MagneticButton";
 import { useScrollTo } from "@/components/motion/LenisProvider";
 import { BAKERY, NAV_SECTIONS, SECTION_IDS } from "@/data/teremok";
 import { useNowStatus } from "@/lib/hooks/useNowStatus";
+import { onMetrikaLinkClick } from "@/lib/metrika";
 import { hoursText, pickPhone, toPhoneHref } from "@/lib/utils";
 
 /** Заказ принимается только звонком: форма заявки отключена. */
@@ -78,6 +79,7 @@ export function Footer({ year }: FooterProps) {
               <a
                 key={route.provider}
                 href={route.href}
+                onClick={() => onMetrikaLinkClick("click_map")}
                 target="_blank"
                 rel="noreferrer noopener"
                 className="inline-flex items-center gap-2.5 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_16%,transparent)] px-4 py-2.5 text-sm text-[var(--wm-ink)] transition-colors hover:border-[var(--wm-accent)] hover:text-[var(--wm-accent)]"

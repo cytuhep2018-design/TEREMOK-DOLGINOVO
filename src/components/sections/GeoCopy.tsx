@@ -12,6 +12,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useCopyToClipboard } from "@/lib/hooks/useCopyToClipboard";
+import { trackGpsCopy } from "@/lib/metrika";
 import { Icon } from "@/components/ui/Icon";
 import { SECTION_COPY } from "@/data/teremok";
 import { cn } from "@/lib/utils";
@@ -70,7 +71,11 @@ export function GeoCopy({
 
       <button
         type="button"
-        onClick={() => void copy(value)}
+        onClick={() => {
+          void copy(value);
+          /* Цель ставим для любых копируемых координат: GPS, Plus Code, часовой пояс. */
+          trackGpsCopy();
+        }}
         aria-label={`${meta.copyLabel}: ${label}`}
         className={cn(
           "inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 transition-all duration-300 active:scale-95",

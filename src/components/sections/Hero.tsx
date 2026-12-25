@@ -49,6 +49,7 @@ import {
   SECTION_COPY,
   SECTION_IDS,
 } from "@/data/teremok";
+import { onMetrikaLinkClick } from "@/lib/metrika";
 import { cn, pickPhone, splitSentences, toPhoneHref } from "@/lib/utils";
 
 /** Основной номер пекарни: он же «наличие и график». */
@@ -65,6 +66,110 @@ const AUTOPLAY_MS = 6500;
 
 /** Та же кривая, что в остальных анимациях сайта, — чтобы темп был единый. */
 const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
+/**
+ * Компактная витрина первого экрана: один кадр 4/3 (на мобильном рамка урезана
+ * до 260px) с короткой подписью и точками-переключателями. Автолист здесь не
+ * работает — на узком экране кадры остаются там, где их оставил читатель.
+ */
+function HeroCompactShowcase() {
+  const reducedMotion = useReducedMotion();
+  const [index, setIndex] = useState(0);
+
+  const total = HERO_SHOTS.length;
+  const active = HERO_SHOTS[index] ?? HERO_SHOTS[0];
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Подпись над кадром: что сейчас на экране и сколько кадров всего. */}
+      <div className="flex items-start justify-between gap-4">
+        <span className="inline-flex min-w-0 items-center gap-2 text-[0.62rem] tracking-[0.26em] text-[var(--wm-muted)] uppercase">
+          <Icon name={active.icon} className="size-3.5 shrink-0 text-[var(--wm-accent)]" />
+          <span className="min-w-0 break-words">{SECTION_COPY.hero.previewHint}</span>
+        </span>
+        <span className="num shrink-0 text-[0.62rem] tracking-[0.26em] text-[var(--wm-muted)]">
+          {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+        </span>
+      </div>
+
+      {/* Компактный кадр: рамка 4/3, на мобильном (9:16) урезана по высоте до
+          260px — первый экран остаётся про заголовок и кнопки, а не про фото. */}
+      <div className="relative aspect-[4/3] max-h-[260px] overflow-hidden rounded-[1.4rem] ring-1 ring-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)]">
+        <AnimatePresence initial={false}>
+          <motion.div
+            key={active.src}
+            initial={{ opacity: 0, scale: 1.06 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.9, ease: EASE }}
+            className="absolute inset-0"
+          >
+            <Image
+              src={active.src}
+              alt={active.alt}
+              width={active.width}
+              height={active.height}
+              priority={index === 0}
+              sizes="(max-width: 640px) 92vw, (max-width: 1024px) 88vw, 620px"
+              className="size-full object-cover object-center"
+            />
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Низ кадра уходит в тёмный фон — подпись читается на любом снимке. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-night-950/88 via-night-950/10 to-night-950/24"
+        />
+
+        <div aria-live="polite" className="absolute inset-x-0 bottom-0 p-3.5">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={active.label}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: reducedMotion ? 0 : 0.5, ease: EASE }}
+              className="flex flex-col gap-1"
+            >
+              <span className="text-[0.62rem] tracking-[0.26em] text-[var(--wm-accent)] uppercase">
+                {active.label}
+              </span>
+              <span className="max-w-[34ch] text-[0.85rem] leading-snug text-[color-mix(in_oklab,var(--wm-ink)_88%,transparent)]">
+                {active.note}
+              </span>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* Точки-переключатели: видно, что витрина не одна, и можно прыгнуть к своему кадру. */}
+      <div className="flex items-center gap-2">
+        {HERO_SHOTS.map((item, position) => {
+          const isActive = position === index;
+
+          return (
+            <button
+              key={item.src}
+              type="button"
+              onClick={() => setIndex(position)}
+              aria-label={`${item.label} — кадр ${position + 1} из ${total}`}
+              aria-current={isActive ? "true" : undefined}
+              className={cn(
+                "h-2 flex-1 rounded-full transition-colors duration-500",
+                isActive
+                  ? "bg-[var(--wm-accent)]"
+                  : "bg-[color-mix(in_oklab,var(--wm-ink)_16%,transparent)] hover:bg-[color-mix(in_oklab,var(--wm-accent)_45%,transparent)]",
+              )}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+
 
 /**
  * Кадры витрины: активный снимок с подписью, стрелки, полоса до следующего
@@ -119,8 +224,10 @@ function HeroShowcase({
         </span>
       </div>
 
-      {/* Активный кадр: рамка 4/3, как и все кадры ленты, — обрезки почти нет. */}
-      <div className="relative aspect-[4/3] overflow-hidden rounded-[1.8rem] ring-1 ring-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)]">
+      {/* Активный кадр: рамка 4/3, как и все кадры ленты, — обрезки почти нет.
+          На мобильном (9:16) рамка урезана по высоте до 260px, чтобы первый экран
+          оставался про заголовок и кнопки, а не про большое фото. */}
+      <div className="relative aspect-[4/3] max-h-[260px] overflow-hidden rounded-[1.8rem] ring-1 ring-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)] sm:max-h-none">
         <AnimatePresence initial={false}>
           <motion.div
             key={active.src}
@@ -306,7 +413,7 @@ export function Hero() {
                 text={BAKERY.tagline}
                 delay={0.08}
                 stagger={0.055}
-                className="max-w-[20ch] text-[clamp(1.9rem,9vw,4.8rem)] leading-[1.02] font-extrabold tracking-[-0.015em] break-words sm:leading-[0.98]"
+                className="max-w-[20ch] text-3xl leading-[1.06] font-extrabold tracking-[-0.015em] break-words sm:text-[clamp(2.4rem,7vw,4.8rem)] sm:leading-[0.98]"
               />
               <LineMaskText
                 lines={LEAD_LINES}
@@ -340,6 +447,7 @@ export function Hero() {
 
               <a
                 href={PRIMARY_ROUTE.href}
+                onClick={() => onMetrikaLinkClick("click_map")}
                 target="_blank"
                 rel="noreferrer noopener"
                 className="inline-flex w-full items-center justify-center gap-2.5 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)] px-4 py-2.5 text-sm text-[var(--wm-muted)] transition-colors hover:border-[var(--wm-accent)] hover:text-[var(--wm-accent)] sm:w-auto"
@@ -350,9 +458,17 @@ export function Hero() {
             </Reveal>
           </div>
 
-          {/* Кадры витрины: тот же снимок, что фоном, только крупно и с подписью. */}
-          <Reveal from="up" delay={0.24} amount={0.15} className="mx-auto w-full max-w-[680px]">
-            <HeroShowcase index={index} setIndex={setIndex} />
+          {/* Кадры витрины: тот же снимок, что фоном, только крупно и с подписью.
+              На мобильном (9:16) карусель уезжает под заголовок и кнопки — первым
+              экраном человек видит слово о пекарне, а не галерею. */}
+          <Reveal from="up" delay={0.24} amount={0.15} className="order-last mx-auto w-full max-w-[680px] lg:order-none">
+            {/* Компактный кадр — на мобильном, полная карусель с автолистом — от lg. */}
+            <div className="lg:hidden">
+              <HeroCompactShowcase />
+            </div>
+            <div className="hidden lg:block">
+              <HeroShowcase index={index} setIndex={setIndex} />
+            </div>
           </Reveal>
         </div>
 
@@ -361,7 +477,7 @@ export function Hero() {
           <Reveal
             from="up"
             delay={0.2}
-            className="grid gap-8 border-t border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] pt-8 sm:grid-cols-2 lg:grid-cols-[1.35fr_repeat(3,minmax(0,1fr))]"
+            className="flex flex-col gap-8 border-t border-[color-mix(in_oklab,var(--wm-ink)_10%,transparent)] pt-8 sm:grid sm:grid-cols-2 sm:gap-8 lg:grid-cols-[1.35fr_repeat(3,minmax(0,1fr))]"
           >
             <div className="flex items-start gap-3.5">
               <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full border border-[color-mix(in_oklab,var(--wm-accent)_35%,transparent)] text-[var(--wm-accent)]">
@@ -371,7 +487,7 @@ export function Hero() {
                 <span className="text-[0.62rem] tracking-[0.24em] text-[var(--wm-muted)] uppercase">
                   {SECTION_COPY.hero.addressLabel}
                 </span>
-                <span className="max-w-xs text-[0.98rem] leading-snug font-semibold text-[var(--wm-ink)]">
+                <span className="max-w-xs text-[0.98rem] leading-snug break-words hyphens-auto font-semibold text-[var(--wm-ink)]">
                   {BAKERY.actualAddress}
                 </span>
                 <button
@@ -384,9 +500,20 @@ export function Hero() {
               </span>
             </div>
 
-            {BAKERY.facts.map((fact) => (
-              <Counter key={fact.label} fact={fact} className="lg:pl-2" />
-            ))}
+            {/* Компактная сетка счётчиков 04:00 / 40+ / 36 ч: на мобильном — три
+                колонки с короткими подписями `chip`, чтобы цифры не переносились
+                и блок влезал в один ряд. Полные `label` остаются на sm+. */}
+            <div className="grid grid-cols-3 gap-3 sm:contents">
+              {BAKERY.facts.map((fact) => (
+                <Counter
+                  key={fact.label}
+                  fact={{ ...fact, label: fact.chip }}
+                  className="gap-1 lg:pl-2"
+                  valueClassName="text-xl leading-tight sm:text-4xl sm:leading-none"
+                  labelClassName="[grid-row:1] text-[0.68rem] leading-snug break-words hyphens-auto sm:hidden sm:text-sm [&+span]:[grid-row:2]"
+                />
+              ))}
+            </div>
           </Reveal>
 
           <div className="flex flex-col gap-5">
@@ -399,7 +526,7 @@ export function Hero() {
               <button
                 type="button"
                 onClick={() => scrollToId(SECTION_IDS.craft)}
-                className="group inline-flex items-center gap-3 text-[0.62rem] tracking-[0.3em] text-[var(--wm-muted)] uppercase transition-colors hover:text-[var(--wm-accent)]"
+                className="group inline-flex min-w-0 items-center gap-3 text-[0.62rem] tracking-[0.3em] break-words text-[var(--wm-muted)] uppercase transition-colors hover:text-[var(--wm-accent)]"
               >
                 <ArrowDown
                   className="size-4 transition-transform duration-500 group-hover:translate-y-1"

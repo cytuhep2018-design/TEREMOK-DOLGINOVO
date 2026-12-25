@@ -6,6 +6,7 @@ import { CursorGlow } from "@/components/layout/CursorGlow";
 import { Header } from "@/components/layout/Header";
 import { NoiseOverlay } from "@/components/layout/NoiseOverlay";
 import { ScrollProgress } from "@/components/layout/ScrollProgress";
+import { StickyMobileBar } from "@/components/layout/StickyMobileBar";
 import { LenisProvider } from "@/components/motion/LenisProvider";
 import { OrderProvider } from "@/components/sections/OrderModal";
 import { BAKERY, MARQUEE_WORDS } from "@/data/teremok";
@@ -123,6 +124,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <OrderProvider>
             <Header />
             {children}
+            {/* Компактная нижняя панель звонка: только мобильный, прячется над
+                подвалом — реквизиты ООО «ГРЕС-плюс» остаются открытыми. */}
+            <StickyMobileBar />
           </OrderProvider>
 
           {/* Счётчик Яндекс Метрики (id 115727556): подгружается после того, как

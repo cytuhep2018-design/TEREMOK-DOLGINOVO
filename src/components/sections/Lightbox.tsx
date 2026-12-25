@@ -17,6 +17,7 @@ import {
 } from "framer-motion";
 import { ArrowLeft, ArrowRight, ExternalLink, X } from "lucide-react";
 import { useLockBodyScroll } from "@/lib/hooks/useLockBodyScroll";
+import { onMetrikaLinkClick } from "@/lib/metrika";
 import { cn } from "@/lib/utils";
 
 /** Кадр Лайтбокса: фотография + подпись мира и пояснение к снимку. */
@@ -125,6 +126,14 @@ export function Lightbox({
   const stageOpacity = useTransform(dragX, [-240, 0, 240], [0.55, 1, 0.55]);
 
   useLockBodyScroll(open);
+
+  /* Escape и свайп закрывают лайтбокс внутри Lightbox — дорожный флаг на
+     <html> снимаем здесь же, иначе нижняя панель звонка не вернётся. Флаг
+     ставит Gallery перед открытием кадра; на SSR document отсутствует. */
+  useEffect(() => {
+    if (open || typeof document === "undefined") return;
+    delete document.documentElement.dataset.lightbox;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -266,6 +275,7 @@ export function Lightbox({
                 {href ? (
                   <a
                     href={href}
+                    onClick={() => onMetrikaLinkClick("click_map")}
                     target="_blank"
                     rel="noreferrer noopener"
                     className="glass hidden items-center gap-2 rounded-full px-4 py-2.5 text-sm text-[var(--wm-ink)] transition-colors hover:border-[color-mix(in_oklab,var(--wm-accent)_60%,transparent)] hover:text-[var(--wm-accent)] sm:inline-flex"

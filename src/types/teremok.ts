@@ -68,7 +68,13 @@ export interface Photo {
   /** Интринсик-размеры — дают корректный aspect-ratio и убирают CLS. */
   width: number;
   height: number;
+  /** Короткая подпись кадра для чипа и подписи первого экрана. */
   caption?: string;
+  /**
+   * Кадр грузится сразу: `priority` ставит `<link rel="preload">`, поэтому LCP
+   * первого экрана не ждёт гидрации JS. Ставят только главному визуалу Hero.
+   */
+  eager?: boolean;
 }
 
 /**
@@ -93,6 +99,15 @@ export interface Fact {
   prefix?: string;
   suffix?: string;
   label: string;
+}
+
+/**
+ * Карточка факта первого экрана: полный `label` остаётся для экрана ремесла,
+ * короткая подпись `chip` — для трёх компактных плиток в Hero. Без короткой
+ * подписи цифры первого экрана превращаются в простыню текста.
+ */
+export interface FactChip extends Fact {
+  chip: string;
 }
 
 /** Тезис с иконкой: «Печём на месте». */
@@ -293,7 +308,7 @@ export interface BakeryInfo {
    * Сам первый экран собран из HERO_SHOTS — там витрина из шести кадров.
    */
   hero: Photo;
-  facts: Fact[];
+  facts: FactChip[];
   /** Сезоны работы: осенне-зимний и весенне-летний; активный выбирают по дате. */
   seasons: SeasonSchedule[];
   /** Подпись главной кнопки первого экрана. */
@@ -348,6 +363,12 @@ export interface GalleryImage extends Photo {
   /** Иконка группы для чипа-маркера. */
   groupIcon: IconName;
 }
+
+/**
+ * Размер плитки Bento-галереи: `feature` занимает две колонки и две строки,
+ * `wide` — две колонки в одну строку, остальные остаются одинарными.
+ */
+export type GalleryTileSpan = "feature" | "wide" | "regular";
 
 /** Чип фильтра галереи (счётчик кадров берётся из GALLERY_COUNTS). */
 export interface GalleryFilter {
