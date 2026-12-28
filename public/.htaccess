@@ -1,0 +1,133 @@
+# =====================================================================
+#  .htaccess — Apache-слой виртуального хостинга hoster.by (ispmanager)
+#  Домен: teremokdolginovo.by
+#
+#  Файл лежит в public/, поэтому Next.js (`output: "export"`) копирует его
+#  в out/ как обычную статику, а scripts/deploy-hoster.mjs доносит до сервера
+#  вместе со всем архивом — правка здесь попадает на хостинг сама, при
+#  `npm run deploy`.
+#
+#  ОСОБЕННОСТИ ХОСТИНГА (проверено на vh173.hoster.by, декабрь 2026):
+#   • FRONTEND — nginx: он завершает TLS и сам отдаёт 301 с http:// на https://.
+#     В Apache запрос приходит уже «снаружи HTTPS», поэтому %{HTTPS} всегда =on,
+#     а %{REQUEST_SCHEME}, X-Forwarded-Proto и SERVER_PORT недоступны (mod_remoteip
+#     не настроен). Отсюда вывод: условие вида `RewriteCond %{HTTPS} !=on` здесь
+#     зацикливает сайт (301 на тот же https://, код 500/«loop» в браузере) —
+#     писать его нельзя.
+#   • Директивы .htaccess всё равно исполняет Apache: mod_rewrite и
+#     mod_expires/mod_headers на узле работают (проверено заголовком Probe-Https).
+#     Всё, что требует модулей, оборачиваем в <IfModule>: если модуль выключат,
+#     директиву проигнорируют, а не уронят сайт 500-й ошибкой («Expected
+#     </IfModule> before end of configuration» — типичный итог одной кривой
+#     строки без обёртки).
+#   • Файл правим ТОЛЬКО здесь: `$1` и кавычки ExpiresByType PowerShell по SSH
+#     съедает, а `scp out/*` не видит файл с точки.
+#   • КЕШИРОВАНИЕ СРАБОТАЛО, НО ПОСЛЕДНЕЕ СЛОВО ЗА NGINX: фронт прокси сам
+#     подставляет `Cache-Control: max-age=86400` и `Expires` для статики — на
+#     живом узле mod_expires/mod_headers отдавали «1 month» / «1 year», а
+#     наружу приходили ровно сутки. То есть .htaccess гарантирует, что
+#     кеширование вообще включено (без него заголовков нет), но точное время
+#     жизни задаёт панель hoster.by. Менять его — только заявка в поддержку
+#     («увеличьте expires для /images/ и /_next/static/ до 1 месяца»), вручную
+#     конфиг nginx у пользователя на виртуальном хостинге недоступен.
+# =====================================================================
+
+# --- Страница «не найдено» -------------------------------------------
+# Next.js отдаёт out/404.html, поэтому обработчик ошибки указывает на него.
+# Если файла на сервере нет (неполный деплой), Apache сам вернёт свой 404 —
+# вложенной рекурсии эта директива не устраивает.
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # --- HTTP -> HTTPS -------------------------------------------------
+    # Редирект с http:// на https:// делает nginx узла (проверено: без
+    # .htaccess запрос http://teremokdolginovo.by/ уже приходит 200 из HTTPS,
+    # а с условием по %{HTTPS} выдача уходила в цикл). Правило ниже — страховка
+    # на случай, если панель переключат на схему «nginx отдаёт файл, Apache не
+    # участвует»: тогда %{HTTPS}=off и редирект нужен здесь.
+    RewriteCond %{HTTP:X-Forwarded-Proto} =https [OR]
+    RewriteCond %{HTTPS} =on
+    RewriteRule ^ - [S=1]
+    RewriteRule ^(.*)$ https://teremokdolginovo.by/$1 [R=301,L]
+
+    # --- www -> голый домен --------------------------------------------
+    # Зеркало www.teremokdolginovo.by ведём на teremokdolginovo.by тем же
+    # 301-м, сохранив путь и запрос. Условие по %{HTTP_HOST} работает: nginx
+    # передаёт Host как есть, а %{HTTPS}=on не мешает (проверено на узле).
+    RewriteCond %{HTTP_HOST} ^www\.teremokdolginovo\.by$ [NC]
+    RewriteRule ^(.*)$ https://teremokdolginovo.by/$1 [R=301,L]
+</IfModule>
+
+# --- Кеширование статики в браузере ----------------------------------
+# mod_expires раздаёт Expires/Cache-Control, mod_headers дописывает
+# immutable — без него браузер всё равно иногда переоткрывает файл по F5.
+<IfModule mod_expires.c>
+    ExpiresActive On
+
+    # HTML живёт коротко: index.html меняется при каждом деплое, а имя его не
+    # содержит хэша, поэтому держать его в кеше дольше суток нельзя.
+    ExpiresByType text/html "access plus 0 seconds"
+
+    # Картинки и текстуры (public/images/, public/textures/) — имена файлов
+    # стабильны, контент меняется редко: месяц кеша экономит ~25 МБ трафика
+    # на повторных визитах.
+    ExpiresByType image/jpeg "access plus 1 month"
+    ExpiresByType image/png "access plus 1 month"
+    ExpiresByType image/webp "access plus 1 month"
+    ExpiresByType image/avif "access plus 1 month"
+    ExpiresByType image/svg+xml "access plus 1 month"
+
+    # Шрифты и медиа — тоже надолго.
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType font/woff "access plus 1 year"
+    ExpiresByType video/mp4 "access plus 1 month"
+
+    # JS/CSS из /_next/static/ помечены хэшем в имени файла (содержимое не
+    # меняется никогда), поэтому год кеша + immutable полностью безопасен.
+    ExpiresByType text/javascript "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType text/css "access plus 1 year"
+</IfModule>
+
+<IfModule mod_headers.c>
+    # Только для версий, помеченных билдом: их адрес меняется вместе с
+    # содержимым, поэтому «не менять год» — корректная гарантия.
+    <FilesMatch "\.(js|css|woff2|woff)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+
+    # Фото — long-lived, но без immutable: файл bread-1.jpg может быть
+    # перезаписан новым кадром под тем же именем.
+    <FilesMatch "\.(jpg|jpeg|png|webp|avif|svg)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+
+    # HTML не кешируем агрессивно: fresh-кеш index.html — это устаревший
+    # контент и битые ссылки на старые чанки после следующего деплоя.
+    <FilesMatch "\.(html|xml|txt)$">
+        Header set Cache-Control "public, max-age=0, must-revalidate"
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+    # Сжатие текстовой статики: index.html весит ~216 КБ, без gzip он летит
+    # на мобильный целиком. Фото (jpg/webp) сжимать бессмысленно — они уже
+    # упакованы, поэтому AddOutputFilterByType не трогаем их вовсе.
+    AddOutputFilterByType DEFLATE text/html
+    AddOutputFilterByType DEFLATE text/css
+    AddOutputFilterByType DEFLATE text/javascript
+    AddOutputFilterByType DEFLATE application/javascript
+    AddOutputFilterByType DEFLATE application/json
+    AddOutputFilterByType DEFLATE application/xml
+    AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+# --- Защита служебного -----------------------------------------------
+# Скрытые файлы (.htaccess, .git и пр.) наружу не отдаём.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+Options -Indexes
