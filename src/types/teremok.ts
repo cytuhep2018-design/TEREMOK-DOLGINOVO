@@ -345,13 +345,30 @@ export interface OrderOption {
 
 /**
  * Кадры галереи по сюжетам: папки новой партии фотографий пекарни
- * (hero/cakes/bread/pastry). Фасады из public/images/CENTR в ленту не входят —
+ * (hero/cakes/bread/pastry) и хроника по годам (chronology/2021…2026).
+ * Фасады из public/images/CENTR в ленту не входят —
  * те же самые снимки стоят в HERO_SHOTS и в экране «Как добраться».
  */
-export type GalleryGroupId = "hero" | "cakes" | "bread" | "pastry";
+export type GalleryGroupId = "hero" | "cakes" | "bread" | "pastry" | "chronology";
 
-/** Значение фильтра галереи: «все кадры» или одна группа сюжетов. */
-export type GalleryFilterId = GalleryGroupId | "all";
+/**
+ * Год фотопартии: хроника пекарни ведётся с 2021 по 2026 год. Новый год хроники
+ * достаточно добавить в `CHRONOLOGY_GROUPS` — чип фильтра и счётчик появятся сами.
+ */
+export type GalleryYear = 2021 | 2022 | 2023 | 2024 | 2025 | 2026;
+
+/**
+ * Год как подпись-ключ: «2026». Числовой год в id чипа был бы строковым ключом
+ * `GALLERY_COUNTS` и значением tab у MorphTabs, поэтому год везде живёт строкой,
+ * а числовая версия остаётся в поле `year` кадра.
+ */
+export type GalleryYearLabel = `${GalleryYear}`;
+
+/**
+ * Значение фильтра галереи: «все кадры», одна группа сюжетов или один год
+ * хроники. Год — отдельный фильтр: лента показывается и вперемешку, и по годам.
+ */
+export type GalleryFilterId = GalleryGroupId | "all" | GalleryYearLabel;
 
 /** Кадр галереи: фотография + привязка к своей группе сюжетов. */
 export interface GalleryImage extends Photo {
@@ -362,6 +379,8 @@ export interface GalleryImage extends Photo {
   groupLabel: string;
   /** Иконка группы для чипа-маркера. */
   groupIcon: IconName;
+  /** Год хроникального кадра; у кадров сюжетных групп года нет. */
+  year?: GalleryYear;
 }
 
 /**
@@ -370,11 +389,16 @@ export interface GalleryImage extends Photo {
  */
 export type GalleryTileSpan = "feature" | "wide" | "regular";
 
-/** Чип фильтра галереи (счётчик кадров берётся из GALLERY_COUNTS). */
+/**
+ * Чип фильтра галереи (счётчик кадров берётся из GALLERY_COUNTS).
+ * `compact` помечает годовые чипы: они короче сюжетных и на мобильном
+ * переносятся плотной строкой, чтобы не вылеза за правый край экрана.
+ */
 export interface GalleryFilter {
   id: GalleryFilterId;
   label: string;
   icon: IconName;
+  compact?: boolean;
 }
 
 /** Пункт навигации шапки: якорь экрана + подпись. */

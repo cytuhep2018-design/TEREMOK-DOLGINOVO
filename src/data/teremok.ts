@@ -27,6 +27,8 @@ import type {
   GalleryFilterId,
   GalleryGroupId,
   GalleryImage,
+  GalleryYear,
+  GalleryYearLabel,
   HeroShot,
   IconName,
   MorningStep,
@@ -42,7 +44,9 @@ import type {
 import { withBasePath, withoutBasePath } from "@/lib/base-path";
 
 /**
- * Реальный снимок из public/images.
+ * Реальный снимок из public/images. `subfolder` — подпапка группы кадров, например
+ * «chronology/2024» для архивной хроники: так кадры одной темы не сваливаются в
+ * общую кучу файлов, а скрипты оптимизации чистят только свою папку.
  *
  * Префикс базового пути нужен, чтобы фото открывались и на GitHub Pages
  * (https://…/TEREMOK-DOLGINOVO/images/…), и локально: next/image при
@@ -55,9 +59,12 @@ function shot(
   width: number,
   height: number,
   caption?: string,
+  subfolder = "",
 ): Photo {
+  const dir = subfolder ? `${folder}/${subfolder}` : folder;
+
   return {
-    src: withBasePath(`/images/${folder}/${file}`),
+    src: withBasePath(`/images/${dir}/${file}`),
     alt,
     width,
     height,
@@ -921,6 +928,159 @@ const PASTRY_FRAMES: BakeryFrame[] = [
 ];
 
 /**
+ * ХРОНИКА ПЕКАРНИ ПО ГОДАМ (2021–2026).
+ *
+ * Партия снимков из архива пекарни: исходники лежат вне репозитория в
+ * E:\\VS CODE\\HRONOLOGY-bakary-foto\\{2021…2026}\\, а скрипт
+ * scripts/optimize-chronology-photos.mjs поворачивает их по EXIF, уменьшает до
+ * 1500px по ширине (портреты — до 2000px по высоте), упаковывает в прогрессивный
+ * JPEG (quality 82, mozjpeg) и пишет в public/images/bakery/chronology/<год>/
+ * <год>-<NN>.jpg. Год берётся из имени папки-исходника: в папке 2023 лежат кадры
+ * с именами «2024_…», и по имени файла год определять нельзя.
+ *
+ * Порядок нумерации = порядок имён исходников (сортировка numeric), размеры в
+ * списке ниже сняты со сжатых файлов — их выдаёт отчёт того же скрипта и сверяет
+ * scripts/verify-photo-sizes.mjs. Подписи честные: «Хроника пекарни, 2021 год —
+ * кадр 01», сюжет отдельного архивного снимка мы не выдумываем.
+ */
+interface ChronologyYearFrames {
+  year: GalleryYear;
+  frames: BakeryFrame[];
+}
+
+const CHRONOLOGY_GROUPS: ChronologyYearFrames[] = [
+  {
+    year: 2021,
+    frames: [
+      { file: "2021-01.jpg", width: 1500, height: 1126 },
+      { file: "2021-02.jpg", width: 1500, height: 1126 },
+      { file: "2021-03.jpg", width: 1500, height: 1126 },
+      { file: "2021-04.jpg", width: 1201, height: 1600 },
+    ],
+  },
+  {
+    year: 2022,
+    frames: [
+      { file: "2022-01.jpg", width: 1201, height: 1600 },
+      { file: "2022-02.jpg", width: 1201, height: 1600 },
+      { file: "2022-03.jpg", width: 1201, height: 1600 },
+    ],
+  },
+  {
+    year: 2023,
+    frames: [
+      { file: "2023-01.jpg", width: 1500, height: 845 },
+      { file: "2023-02.jpg", width: 1500, height: 1125 },
+      { file: "2023-03.jpg", width: 1500, height: 1125 },
+      { file: "2023-04.jpg", width: 1500, height: 1125 },
+      { file: "2023-05.jpg", width: 1500, height: 1125 },
+      { file: "2023-06.jpg", width: 1500, height: 1125 },
+      { file: "2023-07.jpg", width: 1200, height: 1600 },
+      { file: "2023-08.jpg", width: 1200, height: 1600 },
+      { file: "2023-09.jpg", width: 1200, height: 1600 },
+      { file: "2023-10.jpg", width: 720, height: 1599 },
+      { file: "2023-11.jpg", width: 720, height: 1599 },
+      { file: "2023-12.jpg", width: 720, height: 1599 },
+      { file: "2023-13.jpg", width: 720, height: 1599 },
+      { file: "2023-14.jpg", width: 720, height: 1599 },
+      { file: "2023-15.jpg", width: 720, height: 1599 },
+    ],
+  },
+  {
+    year: 2024,
+    frames: [
+      { file: "2024-01.jpg", width: 1280, height: 720 },
+      { file: "2024-02.jpg", width: 720, height: 1280 },
+      { file: "2024-03.jpg", width: 720, height: 1599 },
+      { file: "2024-04.jpg", width: 720, height: 1599 },
+      { file: "2024-05.jpg", width: 1500, height: 675 },
+      { file: "2024-06.jpg", width: 1500, height: 675 },
+      { file: "2024-07.jpg", width: 900, height: 1600 },
+      { file: "2024-08.jpg", width: 900, height: 1600 },
+      { file: "2024-09.jpg", width: 900, height: 1600 },
+      { file: "2024-10.jpg", width: 1215, height: 1518 },
+      { file: "2024-11.jpg", width: 1013, height: 1801 },
+      { file: "2024-12.jpg", width: 1013, height: 1801 },
+      { file: "2024-13.jpg", width: 1013, height: 1801 },
+      { file: "2024-14.jpg", width: 1013, height: 1801 },
+      { file: "2024-15.jpg", width: 960, height: 1280 },
+      { file: "2024-16.jpg", width: 960, height: 1280 },
+      { file: "2024-17.jpg", width: 960, height: 1280 },
+      { file: "2024-18.jpg", width: 960, height: 1280 },
+      { file: "2024-19.jpg", width: 1280, height: 960 },
+      { file: "2024-20.jpg", width: 960, height: 1280 },
+      { file: "2024-21.jpg", width: 960, height: 1280 },
+      { file: "2024-22.jpg", width: 960, height: 1280 },
+      { file: "2024-23.jpg", width: 960, height: 1280 },
+      { file: "2024-24.jpg", width: 960, height: 1280 },
+      { file: "2024-25.jpg", width: 960, height: 1280 },
+      { file: "2024-26.jpg", width: 960, height: 1280 },
+      { file: "2024-27.jpg", width: 960, height: 1280 },
+      { file: "2024-28.jpg", width: 960, height: 1280 },
+      { file: "2024-29.jpg", width: 960, height: 1280 },
+      { file: "2024-30.jpg", width: 960, height: 1280 },
+      { file: "2024-31.jpg", width: 960, height: 1280 },
+      { file: "2024-32.jpg", width: 960, height: 1280 },
+      { file: "2024-33.jpg", width: 960, height: 1280 },
+      { file: "2024-34.jpg", width: 923, height: 2000 },
+      { file: "2024-35.jpg", width: 923, height: 2000 },
+    ],
+  },
+  {
+    year: 2025,
+    frames: [
+      { file: "2025-01.jpg", width: 960, height: 1280 },
+      { file: "2025-02.jpg", width: 1200, height: 1600 },
+      { file: "2025-03.jpg", width: 1500, height: 1351 },
+      { file: "2025-04.jpg", width: 1500, height: 1125 },
+      { file: "2025-05.jpg", width: 1500, height: 1125 },
+      { file: "2025-06.jpg", width: 1500, height: 1125 },
+      { file: "2025-07.jpg", width: 960, height: 1280 },
+      { file: "2025-08.jpg", width: 960, height: 1280 },
+      { file: "2025-09.jpg", width: 1177, height: 1600 },
+      { file: "2025-10.jpg", width: 901, height: 1600 },
+      { file: "2025-11.jpg", width: 1075, height: 1072 },
+      { file: "2025-12.jpg", width: 901, height: 1600 },
+      { file: "2025-13.jpg", width: 1241, height: 1600 },
+      { file: "2025-14.jpg", width: 1500, height: 1586 },
+      { file: "2025-15.jpg", width: 1236, height: 1601 },
+      { file: "2025-16.jpg", width: 901, height: 1600 },
+      { file: "2025-17.jpg", width: 1500, height: 1436 },
+      { file: "2025-18.jpg", width: 1500, height: 1582 },
+      { file: "2025-19.jpg", width: 1500, height: 1582 },
+      { file: "2025-20.jpg", width: 1286, height: 1600 },
+      { file: "2025-21.jpg", width: 1337, height: 1600 },
+      { file: "2025-22.jpg", width: 901, height: 1600 },
+      { file: "2025-23.jpg", width: 1302, height: 1600 },
+      { file: "2025-24.jpg", width: 901, height: 1600 },
+      { file: "2025-25.jpg", width: 901, height: 1600 },
+      { file: "2025-26.jpg", width: 901, height: 1600 },
+      { file: "2025-27.jpg", width: 901, height: 1600 },
+      { file: "2025-28.jpg", width: 1350, height: 1800 },
+      { file: "2025-29.jpg", width: 1280, height: 960 },
+      { file: "2025-30.jpg", width: 1076, height: 961 },
+    ],
+  },
+  {
+    year: 2026,
+    frames: [
+      { file: "2026-01.jpg", width: 1280, height: 960 },
+      { file: "2026-02.jpg", width: 1280, height: 960 },
+      { file: "2026-03.jpg", width: 1280, height: 960 },
+      { file: "2026-04.jpg", width: 1500, height: 844 },
+      { file: "2026-05.jpg", width: 1125, height: 2000 },
+      { file: "2026-06.jpg", width: 1125, height: 2000 },
+      { file: "2026-07.jpg", width: 1125, height: 2000 },
+      { file: "2026-08.jpg", width: 740, height: 734 },
+      { file: "2026-09.jpg", width: 1500, height: 1500 },
+      { file: "2026-10.jpg", width: 640, height: 640 },
+      { file: "2026-11.jpg", width: 626, height: 563 },
+      { file: "2026-12.jpg", width: 736, height: 1104 },
+    ],
+  },
+];
+
+/**
  * Группы кадров галереи. Порядок списка = порядок ленты во вкладке «Все кадры»,
  * label — подпись вкладки и чипа на плитке, subject — основа alt-текста.
  */
@@ -940,12 +1100,31 @@ const FRAME_GROUPS: FrameGroup[] = [
 ];
 
 /**
- * Единая лента фотографий пекарни: торты, хлеб, сдоба и кадры витрины.
- * По ней работают фильтр, Bento-сетка и Лайтбокс (ключ id — путь без
- * расширения, он не зависит от BASE_PATH).
+ * Годы хроники от новых к старым: так и лента открывается свежими кадрами,
+ * и строка годовых чипов читается «2026 → 2021».
  */
-export const GALLERY_IMAGES: GalleryImage[] = FRAME_GROUPS.flatMap<GalleryImage>(
-  (group) => {
+export const CHRONOLOGY_YEARS: GalleryYear[] = CHRONOLOGY_GROUPS.map(
+  (group) => group.year,
+).sort((a, b) => b - a);
+
+/** Подпись года в чипе фильтра и на плитке: «2026». */
+export function chronologyYearLabel(year: GalleryYear): GalleryYearLabel {
+  return String(year) as GalleryYearLabel;
+}
+
+/** Фильтр-годовик ли это («2024») или обычная группа сюжетов? */
+export function isChronologyYearLabel(id: GalleryFilterId): id is GalleryYearLabel {
+  return (CHRONOLOGY_YEARS as number[]).includes(Number(id));
+}
+
+/**
+ * Единая лента фотографий пекарни: торты, хлеб, сдоба, кадры витрины и хроника
+ * по годам. По ней работают фильтр, Bento-сетка и Лайтбокс (ключ id — путь без
+ * расширения, он не зависит от BASE_PATH). Хроника идёт последней и внутри
+ * отсортирована от новых годов к старым: гость видит свежие кадры первыми.
+ */
+export const GALLERY_IMAGES: GalleryImage[] = [
+  ...FRAME_GROUPS.flatMap<GalleryImage>((group) => {
     const total = group.frames.length;
 
     return group.frames.map((frame, index) => {
@@ -973,17 +1152,56 @@ export const GALLERY_IMAGES: GalleryImage[] = FRAME_GROUPS.flatMap<GalleryImage>
         ...photo,
       };
     });
-  },
-);
+  }),
+
+  /* Архив пекарни: подпись честная — год + номер кадра, сюжет не выдумываем. */
+  ...CHRONOLOGY_YEARS.flatMap<GalleryImage>((year) => {
+    const group = CHRONOLOGY_GROUPS.find((item) => item.year === year);
+
+    if (!group) return [];
+
+    return group.frames.map((frame, index) => {
+      const ordinal = String(index + 1).padStart(2, "0");
+      const label = `Хроника пекарни, ${year} год`;
+
+      const photo = shot(
+        "bakery",
+        frame.file,
+        `${label} — кадр ${ordinal}`,
+        frame.width,
+        frame.height,
+        `Хроника пекарни, ${year} год — кадр ${ordinal}`,
+        `chronology/${year}`,
+      );
+
+      return {
+        id: photoKey(photo),
+        group: "chronology" as const,
+        groupLabel: label,
+        groupIcon: "hourglass" as const,
+        year,
+        ...photo,
+      };
+    });
+  }),
+];
 
 /**
  * Чипы фильтра галереи: «все кадры», затем все группы кадров по порядку
- * FRAME_GROUPS. Добавлять сюжеты теперь нужно только в FRAME_GROUPS —
- * подписи, иконки и счётчики подхватятся сами.
+ * FRAME_GROUPS (хроника — последней), затем компактная строка годов от новых
+ * к старым. Добавлять сюжеты теперь нужно только в FRAME_GROUPS или
+ * CHRONOLOGY_GROUPS — подписи, иконки и счётчики подхватятся сами.
  */
 export const GALLERY_FILTERS: GalleryFilter[] = [
   { id: "all", label: "Все кадры", icon: "sparkles" },
   ...FRAME_GROUPS.map((group) => ({ id: group.id, label: group.label, icon: group.icon })),
+  { id: "chronology", label: "Хроника пекарни", icon: "hourglass" },
+  ...CHRONOLOGY_YEARS.map<GalleryFilter>((year) => ({
+    id: chronologyYearLabel(year),
+    label: chronologyYearLabel(year),
+    icon: "hourglass",
+    compact: true,
+  })),
 ];
 
 /** Сколько кадров стоит за каждым чипом фильтра. */
@@ -991,10 +1209,24 @@ function countGroup(group: GalleryGroupId): number {
   return GALLERY_IMAGES.filter((image) => image.group === group).length;
 }
 
+/**
+ * Сколько кадров снято в конкретный год хроники. Параметр — `number`, а не
+ * `GalleryYear`: чип фильтра хранит год строкой («2024»), и `Number(filter.id)`
+ * даёт именно широкий `number`. Годовые чипы строятся только из
+ * `CHRONOLOGY_GROUPS`, поэтому значение всегда настоящее.
+ */
+function countYear(year: number): number {
+  return GALLERY_IMAGES.filter((image) => image.year === year).length;
+}
+
 export const GALLERY_COUNTS: Record<GalleryFilterId, number> = Object.fromEntries(
   GALLERY_FILTERS.map((filter) => [
     filter.id,
-    filter.id === "all" ? GALLERY_IMAGES.length : countGroup(filter.id),
+    filter.id === "all"
+      ? GALLERY_IMAGES.length
+      : isChronologyYearLabel(filter.id)
+        ? countYear(Number(filter.id))
+        : countGroup(filter.id),
   ]),
 ) as Record<GalleryFilterId, number>;
 
@@ -1064,6 +1296,11 @@ export const SECTION_COPY = {
     yandexAriaLabel: "Открыть карточку пекарни в Яндекс.Картах",
     photoWord: ["кадр", "кадра", "кадров"],
     filterAriaLabel: "Фильтр фотографий пекарни",
+    /** Подпись над строкой годовых чипов хроники. */
+    yearFilterLabel: "Годы хроники",
+    /** Чип, снимающий привязку к году: вся хроника сразу. */
+    yearAllLabel: "Все годы",
+    yearFilterAriaLabel: "Фильтр кадров хроники по годам",
     lightboxTitle: "Фотогалерея пекарни «ТЕРЕМОК»",
   },
   location: {

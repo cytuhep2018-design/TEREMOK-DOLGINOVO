@@ -32,6 +32,7 @@ import {
   GALLERY_COUNTS,
   GALLERY_FILTERS,
   GALLERY_IMAGES,
+  isChronologyYearLabel,
   SECTION_COPY,
   SECTION_IDS,
 } from "@/data/teremok";
@@ -46,13 +47,57 @@ const PAGE_SIZE = 12;
 /** Ссылка на карточку пекарни в Яндекс.Картах: там фото, отзывы и маршрут. */
 const YANDEX_ROUTE = BAKERY.routes.find((route) => route.provider === "yandex");
 
-/** Вкладки-фильтры: подпись + счётчик кадров в каждой группе. */
-const FILTER_TABS: MorphTabItem<GalleryFilterId>[] = GALLERY_FILTERS.map((filter) => ({
+/**
+ * Вкладки-фильтры: подпись + счётчик кадров. Годовые чипы помечены `compact`
+ * в данных — здесь они получают size="sm" и плотный перенос, чтобы на 360px
+ * строка «Все годы · 2026 … 2021» помещалась в экран и не лезла за правый край.
+ */
+const SUBJECT_TABS: MorphTabItem<GalleryFilterId>[] = GALLERY_FILTERS.filter(
+  (filter) => !filter.compact,
+).map((filter) => ({
   id: filter.id,
   label: filter.label,
   hint: String(GALLERY_COUNTS[filter.id]).padStart(2, "0"),
   icon: <Icon name={filter.icon} className="size-4" />,
 }));
+
+const YEAR_TABS: MorphTabItem<GalleryFilterId>[] = GALLERY_FILTERS.filter(
+  (filter) => filter.compact,
+).map((filter) => ({
+  id: filter.id,
+  label: filter.label,
+  hint: String(GALLERY_COUNTS[filter.id]),
+  icon: <Icon name={filter.icon} className="size-3.5" />,
+}));
+
+/**
+ * Чип «Все годы» живёт отдельно от YEAR_TABS: у него свой layoutId, поэтому
+ * пилюля переезжает между «Все годы» и конкретным годом плавно и не сталкивается
+ * с подсветкой соседней группы кнопок. Счётчик — все хроникальные кадры сразу.
+ */
+const YEAR_ALL_TAB: MorphTabItem<GalleryFilterId>[] = [
+  {
+    id: "chronology",
+    label: COPY.yearAllLabel,
+    hint: String(GALLERY_COUNTS.chronology),
+    icon: <Icon name="hourglass" className="size-3.5" />,
+  },
+];
+
+/**
+ * Какие кадры показывает фильтр: все, одна группа сюжетов или один год хроники.
+ * Год — часть данных (`image.year`), поэтому переключение года ничего не пересобирает.
+ */
+function photosForFilter(filter: GalleryFilterId): GalleryImage[] {
+  if (filter === "all") return GALLERY_IMAGES;
+
+  if (isChronologyYearLabel(filter)) {
+    const year = Number(filter);
+    return GALLERY_IMAGES.filter((image) => image.year === year);
+  }
+
+  return GALLERY_IMAGES.filter((image) => image.group === filter);
+}
 
 /**
  * Рамка плитки: настоящие пропорции снимка из «данных» решают, какой аспект он
@@ -83,10 +128,13 @@ export function Gallery() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [shown, setShown] = useState(PAGE_SIZE);
 
-  const photos: GalleryImage[] =
-    filter === "all"
-      ? GALLERY_IMAGES
-      : GALLERY_IMAGES.filter((image) => image.group === filter);
+  const photos: GalleryImage[] = photosForFilter(filter);
+
+  /* Годы имеют смысл только там, где хроника видна целиком: во «Всех кадрах» и
+     в самой хронике. У сюжетной группы (торты, хлеб, сдоба, витрина) своих лет
+     нет, поэтому строка годов там прячется, а год сам собой сбрасывается —
+     клик по теме уходит в changeFilter и уносит фильтр года вместе с ним. */
+  const showYearRow = filter === "all" || filter === "chronology" || isChronologyYearLabel(filter);
 
   /* На экране только начало подборки: лента остаётся быстрой и короткой. */
   const tiles = photos.slice(0, shown);
@@ -143,8 +191,8 @@ export function Gallery() {
         <Reveal from="up" amount="some" className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center justify-between gap-6">
             <MorphTabs
-              tabs={FILTER_TABS}
-              active={filter}
+              tabs={SUBJECT_TABS}
+              active={isChronologyYearLabel(filter) ? "all" : filter}
               onChange={changeFilter}
               layoutId="gallery-filter-pill"
               ariaLabel={COPY.filterAriaLabel}
@@ -155,6 +203,39 @@ export function Gallery() {
               {photos.length} {pluralizeRu(photos.length, COPY.photoWord)}
             </span>
           </div>
+
+          {/* Компактная строка годов хроники: «Все годы» + 2026…2021 со счётчиками.
+              Показываем её только там, где годы имеют смысл — в «Всех кадрах» и в
+              хронике; внутри сюжетной группы (торты, хлеб) годовых чипов не нужно.
+              size="sm" и flex-wrap gap-2 держат строку в паре рядов на 360px —
+              широкие сюжетные чипы сюда не лезут, поэтому правый край не
+              продавливается. Год сбрасывает сама тема: «Все кадры» или
+              «Хроника пекарни» возвращают всю подборку. */}
+          {showYearRow ? (
+            <div className="flex max-w-full flex-wrap items-center gap-2">
+              <span className="mr-1 text-[0.62rem] tracking-[0.2em] text-[var(--wm-muted)] uppercase">
+                {COPY.yearFilterLabel}
+              </span>
+              <MorphTabs
+                tabs={YEAR_ALL_TAB}
+                active={filter === "chronology" || isChronologyYearLabel(filter) ? filter : "all"}
+                onChange={changeFilter}
+                layoutId="gallery-year-all-pill"
+                ariaLabel={COPY.yearFilterAriaLabel}
+                size="sm"
+              />
+              <span className="mx-1 hidden h-4 w-px bg-[color-mix(in_oklab,var(--wm-ink)_16%,transparent)] sm:block" />
+              <MorphTabs
+                tabs={YEAR_TABS}
+                active={isChronologyYearLabel(filter) ? filter : "chronology"}
+                onChange={changeFilter}
+                layoutId="gallery-year-pill"
+                ariaLabel={COPY.yearFilterAriaLabel}
+                size="sm"
+                className="flex-wrap gap-2"
+              />
+            </div>
+          ) : null}
 
           {/* Bento-сетка: крупные кадры пекарни, мелкие — деталь и фасад. */}
           <motion.div

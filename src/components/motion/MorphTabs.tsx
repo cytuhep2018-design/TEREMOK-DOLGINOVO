@@ -82,10 +82,11 @@ export function MorphTabs<T extends string>({
 
             {tab.icon ? <span className="flex items-center">{tab.icon}</span> : null}
             <span className="font-medium whitespace-nowrap">{tab.label}</span>
-            {tab.hint && size === "md" ? (
+            {tab.hint ? (
               <span
                 className={cn(
-                  "num hidden text-[0.68rem] tracking-[0.14em] uppercase md:inline",
+                  "num text-[0.68rem] tracking-[0.14em] uppercase",
+                  size === "md" ? "hidden md:inline" : "inline",
                   isActive ? "text-night-950/60" : "text-[var(--wm-muted)]",
                 )}
               >
