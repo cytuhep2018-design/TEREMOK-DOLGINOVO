@@ -35,13 +35,16 @@ export function StatusNowOpen({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2.5 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)] bg-[color-mix(in_oklab,var(--wm-surface)_60%,transparent)] font-medium whitespace-nowrap backdrop-blur-md",
+        /* На 320–430px пилюля статус вместе с часами не влезает в строку:
+           flex-wrap + break-words переносят подпись на вторую строку, а не
+           режут её за правым краем экрана. */
+        "inline-flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)] bg-[color-mix(in_oklab,var(--wm-surface)_60%,transparent)] font-medium break-words backdrop-blur-md",
         size === "sm" ? "px-3 py-1 text-xs" : "px-4 py-2 text-sm",
         className,
       )}
       title={status?.detail ?? "Уточняем статус работы"}
     >
-      <span className="relative flex size-2.5 items-center justify-center">
+      <span className="relative flex size-2.5 shrink-0 items-center justify-center">
         <span
           className={cn(
             "absolute inset-0 rounded-full",

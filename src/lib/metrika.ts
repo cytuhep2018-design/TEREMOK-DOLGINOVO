@@ -26,7 +26,9 @@ export type MetrikaGoal =
   /** Переход в Яндекс Карты или Google Maps. */
   | "click_map"
   /** Копирование GPS-координат в буфер. */
-  | "copy_gps";
+  | "copy_gps"
+  /** Переход по ссылке материала СМИ или видеообзора из экрана «О нас пишут». */
+  | "click_press";
 
 /**
  * Сигнатура загрузчика Метрики: `ym(id, 'init', …)`, `ym(id, 'reachGoal', …)`.
@@ -79,6 +81,11 @@ export function trackMapClick(): void {
 /** Цель копирования GPS-координат. */
 export function trackGpsCopy(): void {
   sendGoal("copy_gps");
+}
+
+/** Цель перехода по материалу СМИ или видеообзору из экрана «О нас пишут». */
+export function trackPressClick(): void {
+  sendGoal("click_press");
 }
 
 /**

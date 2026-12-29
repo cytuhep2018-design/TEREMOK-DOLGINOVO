@@ -229,7 +229,7 @@ export function Location() {
                   {BAKERY.facade[0].caption}
                 </span>
               ) : null}
-              <span className="absolute top-4 right-4">
+              <span className="absolute top-4 right-4 max-w-[calc(100%-2rem)]">
                 <StatusNowOpen size="sm" showClock />
               </span>
             </div>

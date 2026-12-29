@@ -19,6 +19,7 @@ import {
   MessageCircle,
   Milk,
   Navigation,
+  Newspaper,
   Phone,
   PhoneCall,
   Quote,
@@ -32,6 +33,7 @@ import {
   Sunrise,
   Timer,
   Utensils,
+  Video,
   Wheat,
   type LucideIcon,
 } from "lucide-react";
@@ -79,6 +81,8 @@ export const ICONS: Record<IconName, LucideIcon> = {
   send: Send,
   "message-circle": MessageCircle,
   leaf: Leaf,
+  newspaper: Newspaper,
+  video: Video,
 };
 
 /**

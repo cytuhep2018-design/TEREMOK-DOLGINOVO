@@ -71,7 +71,25 @@ const checks = [
     ok: () => /class="[^"]*relative flex w-full overflow-hidden[^"]*"/.test(html),
     hint: "Marquee не должен создавать горизонтальный скролл.",
   },
+  {
+    name: "<main> закрыт от горизонтального вылезания (max-w-full overflow-x-clip)",
+    ok: () => /<main[^>]*class="[^"]*max-w-full overflow-x-clip/.test(html),
+    hint: "Без clip на main длинный текст секции распузует страницу на 320px.",
+  },
+  {
+    name: "Пилюля статуса работы переносится, а не режется (flex-wrap + break-words)",
+    ok: () => /class="[^"]*inline-flex max-w-full flex-wrap[^"]*break-words[^"]*backdrop-blur-md/.test(html),
+    hint: "«Открыто сейчас · 08:14» вместе с названием сезона не влезает в 320px.",
+  },
+  {
+    name: "Экран публикаций на месте и карточки в один столбец (id=press, grid-cols-1)",
+    ok: () =>
+      html.includes('id="press"') &&
+      /class="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"/.test(html),
+    hint: "Материалы СМИ обязаны идти в один столбец на мобильном и не резать край.",
+  },
 ];
+
 
 const problems = [];
 let passed = 0;
