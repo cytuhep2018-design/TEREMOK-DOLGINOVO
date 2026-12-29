@@ -4,8 +4,8 @@
  * ══════════════════════════════════════════════════════════════════════════
  * УТРО ПЕКАРНИ — таймлайн утра: от замеса до полной полки
  * ══════════════════════════════════════════════════════════════════════════
- * Семь шагов утра: подъём в 04:00, первая партия на под в полшестого,
- * открытие в восемь, вся дневная выпечка на полке к 10:00, торты на заказ к
+ * Семь шагов утра: свежий хлеб к открытию в 08:00, сдоба до полдевятого, вся
+ * дневная выпечка на полке к 10:00, торты на заказ к
  * одиннадцати. По шкале бежит
  * отметка «сейчас», а минуты и активный сезон приходят из внешнего стора часов
  * (useNowStatus поверх useSyncExternalStore): сезон показывают строкой под
@@ -30,7 +30,7 @@ import { clamp, cn, timeToMinutes, toPercent } from "@/lib/utils";
 const COPY = SECTION_COPY.morning;
 
 /** Границы шкалы: первый и последний шаг дня в минутах от полуночи. */
-const FIRST_MINUTES = timeToMinutes(MORNING_TIMELINE[0]?.time ?? "04:00") ?? 240;
+const FIRST_MINUTES = timeToMinutes(MORNING_TIMELINE[0]?.time ?? "08:00") ?? 480;
 const LAST_MINUTES =
   timeToMinutes(MORNING_TIMELINE[MORNING_TIMELINE.length - 1]?.time ?? "11:00") ?? 660;
 const SPAN = Math.max(LAST_MINUTES - FIRST_MINUTES, 1);
@@ -43,7 +43,7 @@ export function MorningTimeline() {
   const nowMinutes = status ? (timeToMinutes(status.clock) ?? null) : null;
   const progress = nowMinutes === null ? 0 : clamp((nowMinutes - FIRST_MINUTES) / SPAN, 0, 1);
 
-  /* Активный шаг — последний наступивший; до 04:00 наступивших нет вовсе (-1). */
+  /* Активный шаг — последний наступивший; до открытия наступивших нет вовсе (-1). */
   const activeIndex =
     nowMinutes === null
       ? -1
