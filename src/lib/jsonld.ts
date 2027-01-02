@@ -58,10 +58,31 @@ function seasonalOpeningHours(year: number, month: number) {
 }
 
 /**
+ * Необязательные дополнения карточки: география доставки, ссылки на публикации
+ * о пекарне. Все списки приходят из `src/data/teremok.ts` — разметка не заводит
+ * собственных перечней.
+ */
+export interface JsonLdExtras {
+  /** Населённые пункты и направления, куда приезжают за выпечкой. */
+  areaServed?: string[];
+  /** Ссылки только на текстовые материалы СМИ — идут в `subjectOf`. */
+  mediaArticles?: string[];
+  /** Все внешние ссылки публикаций (статьи, сюжеты, видео) — в `sameAs`. */
+  mediaAllUrls?: string[];
+}
+
+/**
  * JSON-LD одной строкой (значения детерминированы — нет расхождений SSR/CSR).
  * year и month задают только календарный год дат validFrom/validThrough.
+ * extras добавляет в карточку только непустые поля.
  */
-export function localBusinessJsonLd(year: number, month: number): string {
+export function localBusinessJsonLd(
+  year: number,
+  month: number,
+  extras: JsonLdExtras = {},
+): string {
+  const { areaServed, mediaArticles, mediaAllUrls } = extras;
+
   return JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Bakery",
@@ -87,6 +108,18 @@ export function localBusinessJsonLd(year: number, month: number): string {
       latitude: BAKERY.geo.lat,
       longitude: BAKERY.geo.lng,
     },
+    // География и публикации появляются только если непусты: пустой массив в
+    // разметке поисковик читает как «обслуживаем нигде».
+    ...(areaServed && areaServed.length > 0 ? { areaServed } : {}),
+    ...(mediaAllUrls && mediaAllUrls.length > 0 ? { sameAs: mediaAllUrls } : {}),
+    ...(mediaArticles && mediaArticles.length > 0
+      ? {
+          subjectOf: mediaArticles.map((url) => ({
+            "@type": "NewsArticle",
+            url,
+          })),
+        }
+      : {}),
     telephone: BAKERY.phones.map((phone) => phone.number),
     openingHoursSpecification: seasonalOpeningHours(year, month),
     hasMap: BAKERY.routes.map((route) => route.href),
@@ -99,6 +132,22 @@ export function localBusinessJsonLd(year: number, month: number): string {
         description: category.description,
         image: absoluteUrl(category.image.src),
       },
+    })),
+  });
+}
+
+/**
+ * FAQPage разметка: вопросы и ответы берёт единственный источник — `FAQ`
+ * из `src/data/teremok.ts`, чтобы текст на экране и в разметке не разъезжался.
+ */
+export function faqPageJsonLd(faq: ReadonlyArray<{ q: string; a: string }>): string {
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
     })),
   });
 }

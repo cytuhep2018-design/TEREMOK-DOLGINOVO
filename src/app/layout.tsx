@@ -9,9 +9,16 @@ import { ScrollProgress } from "@/components/layout/ScrollProgress";
 import { StickyMobileBar } from "@/components/layout/StickyMobileBar";
 import { LenisProvider } from "@/components/motion/LenisProvider";
 import { OrderProvider } from "@/components/sections/OrderModal";
-import { BAKERY, MARQUEE_WORDS } from "@/data/teremok";
+import {
+  AREA_SERVED,
+  BAKERY,
+  FAQ,
+  MARQUEE_WORDS,
+  MEDIA_ALL_URLS,
+  MEDIA_ARTICLES,
+} from "@/data/teremok";
 import { SITE_URL, absoluteUrl } from "@/lib/base-path";
-import { localBusinessJsonLd } from "@/lib/jsonld";
+import { faqPageJsonLd, localBusinessJsonLd } from "@/lib/jsonld";
 
 /* Дисплейный Unbounded, текстовый Manrope, акцентный Cormorant — все с кириллицей. */
 const unbounded = Unbounded({
@@ -64,14 +71,23 @@ function buildDateAnchor(): { year: number; month: number } {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${BAKERY.name} — ${BAKERY.tagline} в Долгиново`,
+    default: `${BAKERY.name} — ${BAKERY.tagline} в Долгиново · Вилейский район`,
     template: `%s · ${BAKERY.name}`,
   },
   description: BAKERY.description,
   applicationName: BAKERY.name,
   authors: [{ name: BAKERY.legalName }],
   creator: BAKERY.legalName,
-  keywords: [...MARQUEE_WORDS, BAKERY.shortAddress],
+  keywords: [
+    ...MARQUEE_WORDS,
+    BAKERY.shortAddress,
+    ...AREA_SERVED,
+    "пекарня Долгиново",
+    "свежий хлеб Вилейский район",
+    "торт на заказ Вилейка",
+    "каравай Минская область",
+    "свежий хлеб трасса Р58",
+  ],
   alternates: { canonical: absoluteUrl("/") },
   openGraph: {
     type: "website",
@@ -165,7 +181,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <script
             type="application/ld+json"
             suppressHydrationWarning
-            dangerouslySetInnerHTML={{ __html: localBusinessJsonLd(year, month) }}
+            dangerouslySetInnerHTML={{
+              __html: localBusinessJsonLd(year, month, {
+                areaServed: AREA_SERVED,
+                mediaArticles: MEDIA_ARTICLES,
+                mediaAllUrls: MEDIA_ALL_URLS,
+              }),
+            }}
+          />
+          {/* FAQPage разметка: вопросы и ответы те же, что рисует секция FAQ. */}
+          <script
+            type="application/ld+json"
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{ __html: faqPageJsonLd(FAQ) }}
           />
         </LenisProvider>
       </body>
