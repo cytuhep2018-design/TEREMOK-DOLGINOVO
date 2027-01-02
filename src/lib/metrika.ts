@@ -28,7 +28,15 @@ export type MetrikaGoal =
   /** Копирование GPS-координат в буфер. */
   | "copy_gps"
   /** Переход по ссылке материала СМИ или видеообзора из экрана «О нас пишут». */
-  | "click_press";
+  | "click_press"
+  /** Звонок в пекарню: основной номер (наличие, график, ассортимент). */
+  | "click_phone_bakery"
+  /** Звонок на канал заказов: торты, караваи, партии выпечки. */
+  | "click_phone_cakes"
+  /** Интерес к тортам: гость смотрел кондитерскую витрину или блок заказа торта. */
+  | "interest_cakes"
+  /** Глубокий визит: гость пробыл на сайте достаточно долго, чтобы считать его заинтересованным. */
+  | "engaged_visitor";
 
 /**
  * Сигнатура загрузчика Метрики: `ym(id, 'init', …)`, `ym(id, 'reachGoal', …)`.
@@ -65,11 +73,16 @@ export function sendGoal(goal: MetrikaGoal): void {
 /**
  * Цель клика по телефону. Её отправляют синхронно в том же обработчике, что и
  * переход: `tel:` уводит страницу в набор номера, и асинхронная отправка уже не
- * успела бы уйти. Возвращаем `true`, если загрузчик был на месте — вызывающий
- * код может по этому признаку решить, нужен ли запасной путь.
+ * успела бы уйти. Дополнительно уходит сегментированная цель по каналу —
+ * `click_phone_bakery` для основного номера и `click_phone_cakes` для канала
+ * заказов, чтобы в Метрике развести «уточнить наличие» и «заказать торт».
+ * Возвращаем `true`, если загрузчик был на месте — вызывающий код может по этому
+ * признаку решить, нужен ли запасной путь.
  */
-export function trackPhoneClick(): boolean {
+export function trackPhoneClick(kind?: "bakery" | "cakes"): boolean {
   sendGoal("click_phone");
+  if (kind === "bakery") sendGoal("click_phone_bakery");
+  if (kind === "cakes") sendGoal("click_phone_cakes");
   return typeof window !== "undefined" && typeof window.ym === "function";
 }
 
@@ -96,4 +109,39 @@ export function trackPressClick(): void {
 export function onMetrikaLinkClick(goal: MetrikaGoal): true {
   sendGoal(goal);
   return true;
+}
+
+/** Ключи целей, отправленные в этой загрузке страницы — вторая отправка не нужна. */
+const firedGoals = new Set<string>();
+
+/**
+ * Отправить «редкую» цель один раз на сессию: `interest_cakes` и
+ * `engaged_visitor` считаются по повторным прокруткам и таймерам, поэтому без
+ * защиты одна и та же цель улетела бы десятки раз и исказила отчёт Метрики.
+ * Флаг ставим в `sessionStorage` (переживает переходы по якорям и перезагрузку
+ * вкладки) плюс дублируем в памяти модуля — так срабатывает и защита от двух
+ * вызовов в одном тике, и приватный режим, где `sessionStorage` недоступен
+ * (ошибку глотаем и всё равно отправляем цель).
+ */
+export function oncePerSession(key: string, fn: () => void): void {
+  if (typeof window === "undefined" || firedGoals.has(key)) return;
+  firedGoals.add(key);
+  try {
+    const flag = `teremok_goal_${key}`;
+    if (sessionStorage.getItem(flag)) return;
+    sessionStorage.setItem(flag, "1");
+  } catch {
+    /* Приватный режим или переполнение хранилища — цель всё равно уходит. */
+  }
+  fn();
+}
+
+/** Цель интереса к тортам: кондитерская витрина или блок заказа торта. */
+export function trackInterestCakes(): void {
+  oncePerSession("interest_cakes", () => sendGoal("interest_cakes"));
+}
+
+/** Цель глубокого визита: гость провёл на сайте достаточно времени. */
+export function trackEngagedVisitor(): void {
+  oncePerSession("engaged_visitor", () => sendGoal("engaged_visitor"));
 }
