@@ -57,14 +57,36 @@ declare global {
 }
 
 /**
+ * UTM-метки текущего визита: их передают вместе с целью, чтобы в отчёте
+ * Метрики было видно, из какого источника пришёл гость. Читаются при каждой
+ * отправке — параметры никуда не деактивируются и не кэшируются.
+ */
+function readUtm(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+
+  const p = new URLSearchParams(window.location.search);
+  const utm: Record<string, string> = {};
+
+  for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]) {
+    const v = p.get(k);
+    if (v) utm[k] = v;
+  }
+
+  return utm;
+}
+
+/**
  * Отправить цель `reachGoal`. Проверка `typeof window` нужна затем, чтобы тот
- * же код без падения работал при серверном рендере (там `window` нет).
+ * же код без падения работал при серверном рендере (там `window` нет). Если в
+ * адресе страницы есть UTM-метки, они уходят третьим аргументом вместе с целью.
  */
 export function sendGoal(goal: MetrikaGoal): void {
   if (typeof window === "undefined") return;
 
   try {
-    window.ym?.(METRIKA_ID, "reachGoal", goal);
+    const utm = readUtm();
+    if (Object.keys(utm).length > 0) window.ym?.(METRIKA_ID, "reachGoal", goal, utm);
+    else window.ym?.(METRIKA_ID, "reachGoal", goal);
   } catch {
     /* Метрика не загрузилась или заблокирована — клик важнее аналитики. */
   }

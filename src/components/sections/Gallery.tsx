@@ -37,6 +37,7 @@ import {
   SECTION_IDS,
 } from "@/data/teremok";
 import { cn, pluralizeRu } from "@/lib/utils";
+import { trackInterestCakes, trackMapClick } from "@/lib/metrika";
 import type { GalleryFilterId, GalleryImage } from "@/types/teremok";
 
 const COPY = SECTION_COPY.gallery;
@@ -141,11 +142,16 @@ export function Gallery() {
   const hidden = photos.length - tiles.length;
 
   /* Меняя фильтр, закрываем просмотр и откатываем ленту в начало: кадр старой
-     группы не должен остаться открытым внутри новой подборки. */
+     группы не должен остаться открытым внутри новой подборки. Кондитерская
+     витрина — сигнал интереса к тортам, поэтому туда уходит отдельная цель. */
   const changeFilter = (next: GalleryFilterId) => {
     setFilter(next);
     setActiveId(null);
     setShown(PAGE_SIZE);
+
+    if (next === "cakes") {
+      trackInterestCakes();
+    }
   };
 
   return (
@@ -164,6 +170,7 @@ export function Gallery() {
               YANDEX_ROUTE ? (
                 <a
                   href={YANDEX_ROUTE.href}
+                  onClick={trackMapClick}
                   target="_blank"
                   rel="noreferrer noopener"
                   aria-label={COPY.yandexAriaLabel}
