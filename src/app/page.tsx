@@ -1,6 +1,7 @@
 import { Footer } from "@/components/layout/Footer";
 import { Assortment } from "@/components/sections/Assortment";
 import { Craft } from "@/components/sections/Craft";
+import { Faq } from "@/components/sections/Faq";
 import { Gallery } from "@/components/sections/Gallery";
 import { Hero } from "@/components/sections/Hero";
 import { Location } from "@/components/sections/Location";
@@ -44,6 +45,7 @@ export default function Page() {
       <MorningTimeline />
       <Gallery />
       <PressSection />
+      <Faq />
       <Location />
       <Footer year={year} />
     </main>
