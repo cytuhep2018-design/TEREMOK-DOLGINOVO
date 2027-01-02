@@ -49,11 +49,14 @@ import {
   SECTION_COPY,
   SECTION_IDS,
 } from "@/data/teremok";
-import { onMetrikaLinkClick } from "@/lib/metrika";
+import { onMetrikaLinkClick, trackPhoneClick } from "@/lib/metrika";
 import { cn, pickPhone, splitSentences, toPhoneHref } from "@/lib/utils";
 
 /** Основной номер пекарни: он же «наличие и график». */
 const MAIN_PHONE = pickPhone(BAKERY.phones, "main");
+
+/** Канал заказов (торты, караваи, партии): главная CTA первого экрана звонит сюда. */
+const ORDER_PHONE = pickPhone(BAKERY.phones, "order");
 
 /** Ближайшая к первому экрану карта — Яндекс, он в регионе привычнее. */
 const PRIMARY_ROUTE = BAKERY.routes[0];
@@ -424,7 +427,8 @@ export function Hero() {
 
             <Reveal from="up" delay={0.6} className="flex w-full min-w-0 flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
               <MagneticButton
-                href={toPhoneHref(pickPhone(BAKERY.phones, "order").number)}
+                href={toPhoneHref(ORDER_PHONE.number)}
+                onClick={() => trackPhoneClick("cakes")}
                 strength={20}
                 fullWidth
                 className="w-full sm:w-auto"
@@ -435,6 +439,7 @@ export function Hero() {
 
               <MagneticButton
                 href={toPhoneHref(MAIN_PHONE.number)}
+                onClick={() => trackPhoneClick("bakery")}
                 variant="outline"
                 strength={16}
                 fullWidth

@@ -9,6 +9,7 @@ import { StatusNowOpen } from "@/components/ui/StatusNowOpen";
 import { MagneticButton } from "@/components/motion/MagneticButton";
 import { useLockBodyScroll } from "@/lib/hooks/useLockBodyScroll";
 import { BAKERY, NAV_SECTIONS } from "@/data/teremok";
+import { trackPhoneClick } from "@/lib/metrika";
 import { cn, pickPhone, toPhoneHref } from "@/lib/utils";
 import type { NavItem } from "@/types/teremok";
 
@@ -139,7 +140,10 @@ export function MobileNav({
                 fullWidth
                 size="sm"
                 href={toPhoneHref(pickPhone(BAKERY.phones, "order").number)}
-                onClick={onClose}
+                onClick={() => {
+                  trackPhoneClick("cakes");
+                  onClose();
+                }}
                 ariaLabel={`Позвонить в пекарню: ${pickPhone(BAKERY.phones, "order").display}`}
               >
                 {BAKERY.ctaLabel}

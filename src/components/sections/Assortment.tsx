@@ -21,16 +21,15 @@ import { TiltCard } from "@/components/motion/TiltCard";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { Icon } from "@/components/ui/Icon";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import {
-  CATEGORIES,
-  SECTION_COPY,
-  SECTION_IDS,
-} from "@/data/teremok";
+import { BAKERY, CATEGORIES, SECTION_COPY, SECTION_IDS } from "@/data/teremok";
+import { trackPhoneClick } from "@/lib/metrika";
+import { pickPhone, toPhoneHref } from "@/lib/utils";
 
 const COPY = SECTION_COPY.assortment;
 
-/** Прямой телефонный канал заказов: все кнопки карточек звонят сюда. */
-const ORDER_PHONE_HREF = "tel:+375296088282";
+/** Канал заказов: все кнопки карточек звонят сюда, номер берут из BAKERY.phones. */
+const ORDER_PHONE = pickPhone(BAKERY.phones, "order");
+const ORDER_PHONE_HREF = toPhoneHref(ORDER_PHONE.number);
 
 /** Экран ассортимента: четыре корзины выпечки с реальными кадрами витрины. */
 export function Assortment() {
@@ -49,9 +48,10 @@ export function Assortment() {
             aside={
               <MagneticButton
                 href={ORDER_PHONE_HREF}
+                onClick={() => trackPhoneClick("cakes")}
                 strength={18}
                 iconLeft={<Icon name="cake-slice" className="size-4" />}
-                ariaLabel={`Позвонить: +375 (29) 608-82-82`}
+                ariaLabel={`Позвонить: ${ORDER_PHONE.display}`}
               >
                 {COPY.openLabel}
               </MagneticButton>
@@ -146,14 +146,15 @@ export function Assortment() {
 
                   <MagneticButton
                     href={ORDER_PHONE_HREF}
+                    onClick={() => trackPhoneClick("cakes")}
                     variant="outline"
                     size="sm"
                     strength={16}
                     fullWidth
                     className="w-full sm:w-fit"
-                    ariaLabel={`Заказать по телефону: +375 (29) 608-82-82`}
+                    ariaLabel={`Заказать по телефону: ${ORDER_PHONE.display}`}
                   >
-                    {category.ctaLabel} · +375 (29) 608-82-82
+                    {`${category.ctaLabel} · ${ORDER_PHONE.display}`}
                   </MagneticButton>
                 </GlassPanel>
               </TiltCard>

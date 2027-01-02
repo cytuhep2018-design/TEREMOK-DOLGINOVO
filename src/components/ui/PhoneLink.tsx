@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/ui/Icon";
-import { onMetrikaLinkClick } from "@/lib/metrika";
+import { trackPhoneClick } from "@/lib/metrika";
 import { cn, toPhoneHref } from "@/lib/utils";
 import type { PhoneChannel } from "@/types/teremok";
 
@@ -13,6 +13,15 @@ interface PhoneLinkProps {
   showHint?: boolean;
 }
 
+/**
+ * Цель звонка по каналу: «main» — основной номер пекарни, «order» — канал
+ * заказов. Сегментация нужна, чтобы в Метрике развести «уточнить наличие» и
+ * «заказать торт» (см. trackPhoneClick в src/lib/metrika.ts).
+ */
+function phoneGoal(channel: PhoneChannel): "bakery" | "cakes" {
+  return channel.id === "order" ? "cakes" : "bakery";
+}
+
 /** Телефонная ссылка: tel:-схема + человекочитаемый номер. */
 export function PhoneLink({
   channel,
@@ -21,12 +30,14 @@ export function PhoneLink({
   showHint = true,
 }: PhoneLinkProps) {
   const href = toPhoneHref(channel.number);
+  /* Цель уходит синхронно в том же тике: tel: уводит страницу в набор номера. */
+  const trackClick = () => trackPhoneClick(phoneGoal(channel));
 
   if (variant === "inline") {
     return (
       <a
         href={href}
-        onClick={() => onMetrikaLinkClick("click_phone")}
+        onClick={trackClick}
         className={cn(
           "num font-medium text-[var(--wm-ink)] underline-offset-4 transition-colors hover:text-[var(--wm-accent)] hover:underline",
           className,
@@ -41,7 +52,7 @@ export function PhoneLink({
     return (
       <a
         href={href}
-        onClick={() => onMetrikaLinkClick("click_phone")}
+        onClick={trackClick}
         aria-label={`${channel.label}: ${channel.display}`}
         className={cn(
           "inline-flex items-center gap-2 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)] px-3 py-2 text-sm text-[var(--wm-muted)] transition-colors hover:border-[var(--wm-accent)] hover:text-[var(--wm-accent)]",
@@ -57,7 +68,7 @@ export function PhoneLink({
   return (
     <a
       href={href}
-      onClick={() => onMetrikaLinkClick("click_phone")}
+      onClick={trackClick}
       className={cn(
         "group flex items-start gap-4 rounded-2xl p-3 transition-colors duration-300 hover:bg-[color-mix(in_oklab,var(--wm-ink)_6%,transparent)]",
         className,

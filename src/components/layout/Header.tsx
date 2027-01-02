@@ -19,6 +19,7 @@ import { MagneticButton } from "@/components/motion/MagneticButton";
 import { useScrollTo } from "@/components/motion/LenisProvider";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { BAKERY, NAV_SECTIONS, SPY_SECTION_IDS } from "@/data/teremok";
+import { trackPhoneClick } from "@/lib/metrika";
 import { useActiveSection } from "@/lib/hooks/useActiveSection";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { cn, pickPhone, toPhoneHref } from "@/lib/utils";
@@ -105,6 +106,7 @@ export function Header() {
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <a
               href={toPhoneHref(MAIN_PHONE.number)}
+              onClick={() => trackPhoneClick("bakery")}
               aria-label={`Позвонить: ${MAIN_PHONE.display}`}
               className="num hidden items-center gap-2 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)] px-3.5 py-2 text-sm text-[var(--wm-muted)] transition-colors hover:border-[var(--wm-accent)] hover:text-[var(--wm-accent)] xl:inline-flex"
             >
@@ -114,6 +116,7 @@ export function Header() {
 
             <MagneticButton
               href={toPhoneHref(MAIN_PHONE.number)}
+              onClick={() => trackPhoneClick("bakery")}
               size="sm"
               className="hidden md:inline-flex"
               ariaLabel={`Позвонить в пекарню: ${MAIN_PHONE.display}`}

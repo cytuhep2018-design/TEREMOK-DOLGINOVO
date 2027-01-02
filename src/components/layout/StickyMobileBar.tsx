@@ -18,7 +18,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MapPin, PhoneCall } from "lucide-react";
 import { useScrollTo } from "@/components/motion/LenisProvider";
 import { BAKERY, SECTION_IDS } from "@/data/teremok";
-import { onMetrikaLinkClick } from "@/lib/metrika";
+import { onMetrikaLinkClick, trackPhoneClick } from "@/lib/metrika";
 import { cn, pickPhone, toPhoneHref } from "@/lib/utils";
 
 /** Заказ принимается только звонком: панель ведёт на номер канала «Заказы». */
@@ -64,7 +64,7 @@ export function StickyMobileBar() {
           <div className="mx-auto flex w-full max-w-[480px] items-center gap-2 rounded-full border border-[color-mix(in_oklab,var(--wm-ink)_14%,transparent)] bg-[color-mix(in_oklab,var(--wm-bg)_86%,transparent)] p-2 shadow-[0_22px_60px_-26px_var(--wm-glow)] backdrop-blur-xl">
             <a
               href={toPhoneHref(ORDER_PHONE.number)}
-              onClick={() => onMetrikaLinkClick("click_phone")}
+              onClick={() => trackPhoneClick("cakes")}
               aria-label={`Позвонить в пекарню: ${ORDER_PHONE.display}`}
               className="num flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-[var(--wm-accent)] px-4 py-3 text-sm font-semibold text-night-950"
             >

@@ -23,6 +23,7 @@ import { Reveal } from "@/components/motion/Reveal";
 import { MagneticButton } from "@/components/motion/MagneticButton";
 import { useScrollTo } from "@/components/motion/LenisProvider";
 import { BAKERY, NAV_SECTIONS, SECTION_COPY, SECTION_IDS } from "@/data/teremok";
+import { trackPhoneClick } from "@/lib/metrika";
 import { pickPhone, toPhoneHref } from "@/lib/utils";
 
 /** Заказ принимается только звонком: форма заявки отключена. */
@@ -66,6 +67,7 @@ export function Footer({ year }: FooterProps) {
           <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
             <MagneticButton
               href={ORDER_PHONE_HREF}
+              onClick={() => trackPhoneClick("cakes")}
               size="sm"
               ariaLabel={`Позвонить: ${ORDER_PHONE.display}`}
             >

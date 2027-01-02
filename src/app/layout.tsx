@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/Header";
 import { NoiseOverlay } from "@/components/layout/NoiseOverlay";
 import { ScrollProgress } from "@/components/layout/ScrollProgress";
 import { StickyMobileBar } from "@/components/layout/StickyMobileBar";
+import { EngagementTracker } from "@/components/motion/EngagementTracker";
 import { LenisProvider } from "@/components/motion/LenisProvider";
 import { OrderProvider } from "@/components/sections/OrderModal";
 import {
@@ -132,6 +133,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </a>
 
           <ScrollProgress />
+          {/* Цель «глубокий визит»: 30 секунд на странице либо прокрутка до
+              блока «Как добраться» — трекер ничего не рисует. */}
+          <EngagementTracker />
           <NoiseOverlay />
           <CursorGlow />
 
